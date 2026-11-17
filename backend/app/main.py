@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api.routes import auth, database, health
+from app.api.routes import auth, database, documents, health, patients
 
 app = FastAPI(
     title="ClarioAI API",
@@ -22,6 +22,8 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(database.router)
 app.include_router(auth.router)
+app.include_router(patients.router)
+app.include_router(documents.router)
 
 
 @app.get("/")

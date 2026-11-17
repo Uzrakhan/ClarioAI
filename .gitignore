@@ -37,3 +37,7 @@ build/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local test reports
+backend/sample_medical_report.pdf
+backend/create_sample_report.py

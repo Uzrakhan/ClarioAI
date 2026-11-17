@@ -68,7 +68,7 @@ patient_test_app = FastAPI()
 
 
 @patient_test_app.get("/patients/{patient_id}")
-async def test_only_patient_route(
+async def only_patient_route(
     patient: AuthorizedPatient = Depends(get_authorized_patient),
 ) -> dict[str, str]:
     return {"id": str(patient.id)}
