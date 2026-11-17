@@ -1,63 +1,110 @@
 "use client";
 
+import "./dash.css";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
-import { useAuth } from "@/components/auth-provider";
-import { SignOutButton } from "@/components/sign-out-button";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-const navItems = [
-  { label: "Overview", href: "/dashboard", icon: "grid" as const },
-  { label: "Patients", href: "/patients", icon: "users" as const },
-  { label: "Documents", href: "/documents", icon: "file" as const },
-];
+const nav = [
+  { href: "/dashboard", label: "Overview", icon: "grid" },
+  { href: "/patients", label: "Patients", icon: "users" },
+  { href: "/documents", label: "Documents", icon: "file" },
+  { href: "/upload", label: "Add report", icon: "folder" },
+] as const;
 
-function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+// TODO: replace with your real WhatsApp Business number
+const WHATSAPP = "https://wa.me/91XXXXXXXXXX?text=Hi";
+
+function maskPhone(p: string) {
+  const last4 = p.slice(-4);
+  const cc = p.slice(0, Math.max(0, p.length - 10));
+  return `${cc ? "+" + cc + " " : ""}••••• ${last4}`;
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+/**
+ * Shared frame for every signed-in page: dark green sidebar, top bar, mobile tab bar.
+ * Extra props are accepted so older call sites keep compiling.
+ */
+export function AppShell({ children }: { children: ReactNode } & Record<string, unknown>) {
   const pathname = usePathname();
-  const { user } = useAuth();
-  const displayName = String(user?.user_metadata?.full_name || user?.email || "Your account");
-  const initials = displayName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
-  const current = pathname.startsWith("/dashboard") ? "Overview" : pathname.startsWith("/patients") ? "Patients" : pathname.startsWith("/documents") ? "Documents" : pathname.startsWith("/upload") ? "Upload" : "AI report";
+  const router = useRouter();
+  const [phone, setPhone] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    createClient().auth.getUser().then(({ data }) => setPhone(data.user?.phone ?? ""));
+  }, []);
+
+  const active = nav.find((n) => pathname === n.href || pathname.startsWith(n.href + "/"));
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      if (isSupabaseConfigured()) await createClient().auth.signOut();
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <Link href="/" className="brand" aria-label="ClarioAI home">
-          <span className="brand-mark"><Icon name="activity" size={18} strokeWidth={2} /></span>
-          <span><span className="brand-name">Clario<span style={{ color: "var(--green)" }}>AI</span></span><span className="brand-note">Care, made clearer</span></span>
+    <div className="ds">
+      <aside className="ds-side">
+        <Link href="/dashboard" className="ds-logo" aria-label="ClarioAI overview">
+          <span className="ds-logo-mark"><Icon name="activity" size={16} strokeWidth={2.2} /></span>
+          <span className="ds-logo-text">Clario<span>AI</span></span>
         </Link>
-        <p className="nav-caption">Workspace</p>
-        <nav className="nav-list">
-          {navItems.map((item) => <Link key={item.href} href={item.href} className={`nav-link ${isActive(pathname, item.href) ? "active" : ""}`} aria-current={isActive(pathname, item.href) ? "page" : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}
+
+        <p className="ds-cap">Workspace</p>
+        <nav className="ds-nav" aria-label="Main">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className={"ds-link" + (active?.href === n.href ? " on" : "")} aria-current={active?.href === n.href ? "page" : undefined}>
+              <Icon name={n.icon} size={17} /> <span>{n.label}</span>
+            </Link>
+          ))}
         </nav>
-        <p className="nav-caption" style={{ marginTop: 29 }}>Manage</p>
-        <nav className="nav-list">
-          <Link href="/upload" className={`nav-link ${pathname.startsWith("/upload") ? "active" : ""}`}><Icon name="upload" size={17} /><span>Upload document</span></Link>
-          <Link href="/reports/doc-5301" className={`nav-link ${pathname.startsWith("/reports") ? "active" : ""}`}><Icon name="spark" size={17} /><span>AI summaries</span></Link>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="workspace-card"><div className="workspace-title"><Icon name="shield" size={15} /> Private workspace</div><p className="workspace-copy">Sample workspace for the ClarioAI interface preview. No patient data is connected.</p></div>
-          <div className="profile-row"><span className="avatar">{initials}</span><span className="profile-copy"><span className="profile-name">{displayName}</span><span className="profile-role">Signed in</span></span></div>
-          <SignOutButton />
+
+        <div className="ds-side-bottom">
+          <a href={WHATSAPP} className="ds-wa">
+            <strong>Ask on WhatsApp</strong>
+            <span>Send a report photo and get it explained.</span>
+          </a>
+          <div className="ds-user">
+            <span className="ds-avatar" aria-hidden="true">ME</span>
+            <div>
+              <strong>Your account</strong>
+              <small>{phone ? maskPhone(phone) : "Signed in"}</small>
+            </div>
+          </div>
+          <button className="ds-out" onClick={signOut} disabled={signingOut}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       </aside>
 
-      <div className="main-area">
-        <header className="topbar">
-          <div className="breadcrumb"><span>ClarioAI</span><span aria-hidden="true">/</span><strong>{current}</strong></div>
-          <div className="topbar-right"><span className="mock-label">SAMPLE DATA</span><button className="icon-button" aria-label="Notifications (demo only)" title="Notifications are not connected"><Icon name="bell" size={17} /></button><span className="avatar" aria-label={displayName}>{initials}</span></div>
+      <div className="ds-main">
+        <header className="ds-top">
+          <p className="ds-crumb">ClarioAI <span>/</span> <strong>{active?.label ?? "Workspace"}</strong></p>
+          <div className="ds-top-right">
+            <span className="ds-badge">Preview · sample data</span>
+            <span className="ds-avatar sm" aria-hidden="true">ME</span>
+          </div>
         </header>
-        <main className="main-content">{children}</main>
+        <div className="ds-content">{children}</div>
       </div>
 
-      <nav className="mobile-top" aria-label="Mobile navigation">
-        {[...navItems, { label: "Upload", href: "/upload", icon: "upload" as const }].map((item) => <Link key={item.href} href={item.href} className={`mobile-nav-link ${isActive(pathname, item.href) ? "active" : ""}`}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}
+      <nav className="ds-tabs" aria-label="Main">
+        {nav.map((n) => (
+          <Link key={n.href} href={n.href} className={active?.href === n.href ? "on" : ""}>
+            <Icon name={n.icon} size={19} />
+            <span>{n.label}</span>
+          </Link>
+        ))}
       </nav>
     </div>
   );

@@ -2,17 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+
 :root {
-  --paper: #f7f7f3;
+  --paper: #f7f7f2;
   --surface: #ffffff;
-  --ink: #222a27;
-  --muted: #737d78;
-  --line: #e5e8e2;
-  --green: #28594b;
-  --green-dark: #1d4439;
-  --green-soft: #eaf1ed;
-  --sand: #f3eee4;
+  --ink: #242b27;
+  --muted: #707a73;
+  --line: #e3e7e0;
+
+  /* ClarioAI brand */
+  --green: #285b49;
+  --green-dark: #173d32;
+  --green-soft: #e9f0e9;
+
+  --sand: #f2eee4;
 }
+
 
 * { box-sizing: border-box; }
 html { background: var(--paper); }
