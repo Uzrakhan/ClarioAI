@@ -78,19 +78,31 @@ ${styleBlock}`;
 
 function toGroqMessages(language: ClarioLang, channel: ClarioChannel, messages: ClarioMessage[]) {
   const hasImages = messages.some((m) => (m.images?.length ?? 0) > 0);
-  const formatted = messages.map((m) => {
+  const langReminder: Record<ClarioLang, string> = {
+    hinglish:
+      "[Language instruction for THIS reply: Ignore the language of earlier messages if different. Write THIS entire reply in natural Hinglish (Hindi in Roman script mixed with simple English medical words).]",
+    english:
+      "[Language instruction for THIS reply: Ignore the language of earlier messages if different. Write THIS entire reply in clear, simple English.]",
+    hindi:
+      "[Language instruction for THIS reply: Ignore the language of earlier messages if different. Write THIS entire reply in simple Hindi using Devanagari script (हिंदी).]",
+    auto:
+      "[Language instruction for THIS reply: Reply in the exact same language and script used in this user message (Hinglish if Hindi written in Roman letters, Devanagari Hindi if written in Hindi script, or English if written in English).]",
+  };
+
+  const lastIndex = messages.length - 1;
+  const formatted = messages.map((m, idx) => {
+    const isFinalUserTurn = idx === lastIndex && m.role === "user";
+    const suffix = isFinalUserTurn ? `\n\n${langReminder[language] ?? langReminder.auto}` : "";
+
     if (!m.images || m.images.length === 0) {
-      return { role: m.role, content: m.content || "(empty)" };
+      return { role: m.role, content: `${m.content || "(empty)"}${suffix}` };
     }
     const parts: Array<
       | { type: "text"; text: string }
       | { type: "image_url"; image_url: { url: string } }
     > = [];
-    if (m.content.trim()) {
-      parts.push({ type: "text", text: m.content });
-    } else {
-      parts.push({ type: "text", text: "Please explain this medical report in simple words." });
-    }
+    const baseText = m.content.trim() || "Please explain this medical report in simple words.";
+    parts.push({ type: "text", text: `${baseText}${suffix}` });
     // Qwen 3.8 27B on Groq supports up to 3 images per request
     for (const img of m.images.slice(0, 3)) {
       parts.push({

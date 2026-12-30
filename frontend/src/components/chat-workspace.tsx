@@ -8,13 +8,14 @@ import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { buildWhatsAppShareUrl, SAMPLE_REPORT_TEXT } from "@/lib/report-store";
 
-type Lang = "hinglish" | "english" | "hindi";
+type Lang = "auto" | "hinglish" | "english" | "hindi";
 type Attachment = { id: string; name: string; mime: string; data: string; preview?: string; bytes: number };
 type Msg = { id: string; role: "user" | "assistant"; text: string; displayText?: string; files?: Attachment[] };
 type Thread = { id: string; title: string; updatedAt: number; messages: Msg[] };
 type Problem = { kind: "auth" | "other"; text: string };
 
 const LANGS: { id: Lang; label: string }[] = [
+  { id: "auto", label: "Auto" },
   { id: "hinglish", label: "Hinglish" },
   { id: "english", label: "English" },
   { id: "hindi", label: "हिंदी" },
@@ -100,9 +101,11 @@ async function compressImage(file: File) {
 
 /* ---------- clean markdown renderer ---------- */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-  );
+  return text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <em key={i}>{part.slice(1, -1)}</em>;
+    return part;
+  });
 }
 
 function Markdown({ text }: { text: string }) {
@@ -166,6 +169,7 @@ export function ChatWorkspace() {
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [language, setLanguage] = useState<Lang>("hinglish");
+  const [switchedLang, setSwitchedLang] = useState<Lang | null>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -366,13 +370,15 @@ export function ChatWorkspace() {
     }
   }
 
-  async function run(history: Msg[]) {
+  async function run(history: Msg[], langOverride?: Lang) {
+    const activeLang = langOverride ?? language;
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     const aid = uid();
     setMessages([...history, { id: aid, role: "assistant", text: "" }]);
     setBusy(true);
     setProblem(null);
+    setSwitchedLang(null);
 
     const latest = [...history].reverse().find((m) => m.files?.some((f) => Boolean(f.data)));
     const payload = history.map((m) => ({
@@ -388,7 +394,7 @@ export function ChatWorkspace() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language, messages: payload }),
+        body: JSON.stringify({ language: activeLang, messages: payload }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -421,7 +427,7 @@ export function ChatWorkspace() {
     }
   }
 
-  async function send(override?: string, displayOverride?: string) {
+  async function send(override?: string, displayOverride?: string, langOverride?: Lang) {
     const text = (override ?? input).trim();
     if ((!text && !attachments.length) || busy) return;
     const total = attachments.reduce((a, f) => a + f.bytes, 0);
@@ -439,7 +445,29 @@ export function ChatWorkspace() {
     setInput("");
     setAttachments([]);
     setNotice("");
-    await run([...messages, user]);
+    await run([...messages, user], langOverride);
+  }
+
+  function handleLanguageChange(nextLang: Lang) {
+    if (nextLang === language) return;
+    setLanguage(nextLang);
+    if (messages.length > 0 && nextLang !== "auto") {
+      setSwitchedLang(nextLang);
+    } else {
+      setSwitchedLang(null);
+    }
+  }
+
+  async function translateLastReply(targetLang: Exclude<Lang, "auto">) {
+    if (busy) return;
+    const label = LANGS.find((l) => l.id === targetLang)?.label ?? targetLang;
+    setLanguage(targetLang);
+    setSwitchedLang(null);
+    await send(
+      `Please translate and explain your last response clearly in ${label}. Keep all medical values and doctor advice accurate.`,
+      `Explain last reply in ${label}`,
+      targetLang,
+    );
   }
 
   function startNewChat() {
@@ -632,7 +660,7 @@ export function ChatWorkspace() {
             type="button"
             className="cg-side-toggle"
             onClick={() => {
-              if (mobileDrawer) setMobileDrawer(false);
+              if (window.innerWidth <= 900) setMobileDrawer(false);
               else setSidebarOpen(false);
             }}
             aria-label="Collapse sidebar"
@@ -729,7 +757,7 @@ export function ChatWorkspace() {
                   role="radio"
                   aria-checked={language === l.id}
                   className={language === l.id ? "on" : ""}
-                  onClick={() => setLanguage(l.id)}
+                  onClick={() => handleLanguageChange(l.id)}
                 >
                   {l.label}
                 </button>
@@ -743,6 +771,25 @@ export function ChatWorkspace() {
           </div>
         </header>
 
+        {switchedLang && switchedLang !== "auto" && !empty && (
+          <div className="cg-lang-banner" role="status">
+            <span>
+              Next replies will be in <strong>{LANGS.find((l) => l.id === switchedLang)?.label}</strong>.
+            </span>
+            <button type="button" onClick={() => void translateLastReply(switchedLang)} disabled={busy}>
+              Translate last reply to {LANGS.find((l) => l.id === switchedLang)?.label}
+            </button>
+            <button
+              type="button"
+              className="cg-lang-dismiss"
+              onClick={() => setSwitchedLang(null)}
+              aria-label="Dismiss"
+            >
+              {I.x}
+            </button>
+          </div>
+        )}
+
         {empty ? (
           <div className="cg-center-stage">
             <div className="cg-hero">
@@ -751,8 +798,9 @@ export function ChatWorkspace() {
                 {userName ? `Hi ${userName}, what report can I explain?` : "What report can I explain today?"}
               </h1>
               <p>
-                Drop a blood test PDF or phone photo, or speak your question—get clear answers in{" "}
-                <b>{LANGS.find((l) => l.id === language)?.label}</b>.
+                Drop a blood test PDF or phone photo, or speak your question—chat freely in{" "}
+                <b>{language === "auto" ? "Hinglish, Hindi or English" : LANGS.find((l) => l.id === language)?.label}</b>{" "}
+                and switch anytime mid-chat.
               </p>
             </div>
 
@@ -828,9 +876,18 @@ export function ChatWorkspace() {
                               {I.share} Share on WhatsApp
                             </a>
                             {isLast && (
-                              <button type="button" onClick={() => void regenerateLast()}>
-                                {I.retry} Regenerate
-                              </button>
+                              <>
+                                <button type="button" onClick={() => void regenerateLast()}>
+                                  {I.retry} Regenerate
+                                </button>
+                                {(["hinglish", "english", "hindi"] as const)
+                                  .filter((l) => l !== language)
+                                  .map((l) => (
+                                    <button key={l} type="button" onClick={() => void translateLastReply(l)}>
+                                      In {LANGS.find((x) => x.id === l)?.label}
+                                    </button>
+                                  ))}
+                              </>
                             )}
                           </div>
                         )}
