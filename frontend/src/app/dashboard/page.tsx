@@ -1,43 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
-import { DocumentTable, PageHeading } from "@/components/ui";
-import { documents, patients } from "@/lib/mock-data";
+import { PageHeading } from "@/components/ui";
+import {
+  buildWhatsAppShareUrl,
+  listSavedReports,
+  type AnalyzedReport,
+} from "@/lib/report-store";
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
-
-// Sample insight card. Replace with real data once report explanations are live.
-const insight = [
-  { name: "Haemoglobin", value: "10.8 g/dL", flag: "low", text: "Khoon mein oxygen le jaane wala hissa thoda kam hai, aksar iron ki kami se." },
-  { name: "Fasting glucose", value: "118 mg/dL", flag: "high", text: "Khaali pet sugar normal se thoda zyada hai." },
-  { name: "Vitamin D", value: "14 ng/mL", flag: "low", text: "Vitamin D kaafi kam hai." },
-] as const;
+const askPrompts = [
+  "Explain my blood report in simple Hinglish",
+  "Which values are out of the normal range?",
+  "What should I ask my doctor?",
+];
 
 export default function DashboardPage() {
-  const ready = documents.filter((d) => d.status === "Ready").length;
-  const review = documents.filter((d) => d.status === "In review").length;
+  const [reports, setReports] = useState<AnalyzedReport[]>([]);
+
+  useEffect(() => {
+    setReports(listSavedReports());
+  }, []);
+
+  const latest = reports[0] ?? null;
+  const peopleCount = new Set(reports.map((r) => r.patientLabel)).size;
+  const totalFlagged = reports.reduce(
+    (sum, r) => sum + r.results.filter((x) => x.flag === "high" || x.flag === "low").length,
+    0,
+  );
+  const latestAbnormal = latest?.results.filter((r) => r.flag === "high" || r.flag === "low") ?? [];
 
   const stats = [
-    { label: "Patients", value: patients.length, foot: "Profiles in your family", icon: "users" as const },
-    { label: "Documents", value: documents.length, foot: "Reports and records", icon: "file" as const },
-    { label: "Ready", value: ready, foot: "Available to open", icon: "check" as const },
-    { label: "In review", value: review, foot: "Being checked", icon: "clock" as const, warn: true },
+    { label: "Saved reports", value: reports.length, foot: "Analyzed on this device", icon: "file" as const },
+    { label: "Family members", value: peopleCount, foot: "Profiles with reports", icon: "users" as const },
+    { label: "Flagged values", value: totalFlagged, foot: "Outside normal range", icon: "clock" as const, warn: totalFlagged > 0 },
+    { label: "Languages", value: "3", foot: "Hinglish, हिंदी & English", icon: "check" as const },
   ];
+
+  const steps = [
+    { done: reports.length > 0, label: "Analyze your first lab report", href: "/upload" },
+    { done: false, label: "Ask ClarioAI a follow-up question", href: "/chat" },
+    { done: false, label: "Create a free account to sync later", href: "/signup" },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
 
   return (
     <AppShell>
       <PageHeading
         eyebrow="Overview"
-        title="Welcome back"
-        description="A clear view of your family's reports, all in one place."
+        title="Welcome to ClarioAI"
+        description="Understand lab reports in Hinglish, Hindi or English and keep your family's summaries in one place."
         action={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link className="button button-secondary" href="/patients">Add patient</Link>
-            <Link className="button button-primary" href="/upload">Add a report</Link>
+            <Link className="button button-secondary" href="/chat">Ask ClarioAI</Link>
+            <Link className="button button-primary" href="/upload">Analyze a report</Link>
           </div>
         }
       />
+
+      <section className="ds-ask" aria-labelledby="ask-h">
+        <div>
+          <h2 id="ask-h">Understand any lab report in seconds</h2>
+          <p>
+            Upload a PDF or phone photo—or speak your question by voice—and get a clear explanation in
+            Hinglish, Hindi or English with practical questions for your doctor.
+          </p>
+          <div className="ds-ask-actions">
+            <Link className="ds-btn-mint" href="/upload">Analyze a report</Link>
+            <Link className="ds-btn-line" href="/chat">Open AI Chat</Link>
+          </div>
+        </div>
+        <div className="ds-ask-chips">
+          <span>Try asking</span>
+          {askPrompts.map((p) => (
+            <Link key={p} className="ds-chip" href={`/chat?prompt=${encodeURIComponent(p)}`}>{p}</Link>
+          ))}
+        </div>
+      </section>
 
       <section className="ds-stats" aria-label="Summary">
         {stats.map((s) => (
@@ -51,63 +92,119 @@ export default function DashboardPage() {
 
       <div className="ds-grid">
         <div className="ds-stack">
-          <section className="ds-card" aria-labelledby="recent-h">
-            <div className="ds-card-head">
-              <div><h2 id="recent-h">Recent documents</h2><p>Latest activity across all patients</p></div>
-              <Link href="/documents" className="ds-more">View all</Link>
-            </div>
-            <DocumentTable rows={documents.slice(0, 5)} />
-          </section>
-
           <section className="ds-card" aria-labelledby="insight-h">
             <div className="ds-card-head">
-              <div><h2 id="insight-h">Latest report, explained</h2><p>Complete blood count, sugar and vitamins</p></div>
-              <span className="ds-tag amber">Sample</span>
+              <div>
+                <h2 id="insight-h">{latest ? latest.reportTitle : "Latest report, explained"}</h2>
+                <p>{latest ? `${latest.patientLabel} · ${new Date(latest.createdAt).toLocaleDateString()}` : "Analyze a report to see its highlights here"}</p>
+              </div>
+              {latest && (
+                <a
+                  href={buildWhatsAppShareUrl(latest.whatsappSummary || latest.summary)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ds-more"
+                >
+                  Share on WhatsApp
+                </a>
+              )}
             </div>
-            <div className="ds-insight">
-              {insight.map((r) => (
-                <div key={r.name} className="ds-insight-row">
-                  <div className="ds-insight-main">
-                    <b>{r.name}</b>
-                    <span>{r.value}</span>
-                    <span className={`ds-pill ${r.flag}`}>{r.flag === "low" ? "LOW" : "HIGH"}</span>
+
+            {latest ? (
+              <div className="ds-insight">
+                {(latestAbnormal.length > 0 ? latestAbnormal : latest.results.slice(0, 4)).map((r, i) => (
+                  <div key={`${r.testName}-${i}`} className="ds-insight-row">
+                    <div className="ds-insight-main">
+                      <b>{r.testName}</b>
+                      <span>{r.value}{r.unit ? ` ${r.unit}` : ""}</span>
+                      {r.flag === "low" || r.flag === "high" ? (
+                        <span className={`ds-pill ${r.flag}`}>{r.flag.toUpperCase()}</span>
+                      ) : null}
+                    </div>
+                    <p>{r.explanation}</p>
                   </div>
-                  <p lang="en">{r.text}</p>
-                </div>
-              ))}
-              <p className="ds-nudge">🩺 Is hafte doctor se milein aur in values ke baare mein poochhein.</p>
+                ))}
+                <p className="ds-nudge">🩺 {latest.urgencyNote}</p>
+              </div>
+            ) : (
+              <div style={{ padding: "12px 0" }}>
+                <p style={{ margin: "0 0 14px", color: "#6b786f", fontSize: 14.5 }}>
+                  You haven&apos;t analyzed a report yet. Upload a PDF/photo or test with a sample blood report.
+                </p>
+                <Link href="/upload" className="button button-primary">Analyze your first report</Link>
+              </div>
+            )}
+          </section>
+
+          {latest && latest.doctorQuestions.length > 0 && (
+            <section className="ds-card" aria-labelledby="qs-h">
+              <div className="ds-card-head">
+                <div><h2 id="qs-h">Questions for your doctor</h2><p>From your latest analyzed report</p></div>
+                <Link href={`/reports/${latest.id}`} className="ds-more">Open report</Link>
+              </div>
+              <ol className="ds-qs">{latest.doctorQuestions.map((q) => <li key={q}>{q}</li>)}</ol>
+            </section>
+          )}
+
+          <section className="ds-card" aria-labelledby="recent-h">
+            <div className="ds-card-head">
+              <div><h2 id="recent-h">Recent reports</h2><p>Saved from your report analyzer</p></div>
+              <Link href="/documents" className="ds-more">View all</Link>
             </div>
+            {reports.length === 0 ? (
+              <p style={{ margin: 0, color: "#6b786f", fontSize: 14 }}>No reports saved yet.</p>
+            ) : (
+              <ul className="ds-people">
+                {reports.slice(0, 5).map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/reports/${r.id}`}>
+                      <span className="ds-avatar" aria-hidden="true">{r.fileKind}</span>
+                      <span><strong>{r.reportTitle}</strong><small>{r.patientLabel} · {new Date(r.createdAt).toLocaleDateString()}</small></span>
+                      <span className="chev"><Icon name="chevron" size={16} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
         <div className="ds-stack">
-          <section className="ds-card" aria-labelledby="people-h">
+          <section className="ds-card" aria-labelledby="start-h">
             <div className="ds-card-head">
-              <div><h2 id="people-h">Patients</h2><p>Open a profile to see their records</p></div>
-              <Link href="/patients" className="ds-more">Manage</Link>
+              <div><h2 id="start-h">Get started</h2><p>{doneCount} of {steps.length} done</p></div>
             </div>
-            <ul className="ds-people">
-              {patients.map((p) => {
-                const count = documents.filter((d) => d.patientId === p.id).length;
-                return (
-                  <li key={p.id}>
-                    <Link href={`/patients/${p.id}`}>
-                      <span className="ds-avatar" aria-hidden="true">{initials(p.name)}</span>
-                      <span><strong>{p.name}</strong><small>{count} {count === 1 ? "document" : "documents"}</small></span>
-                      <span className="chev"><Icon name="chevron" size={16} /></span>
-                    </Link>
-                  </li>
-                );
-              })}
+            <div className="ds-progress" aria-hidden="true"><i style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+            <ul className="ds-check">
+              {steps.map((s) => (
+                <li key={s.label} className={s.done ? "done" : ""}>
+                  <Link href={s.href}>
+                    <span className="box">{s.done && <Icon name="check" size={13} />}</span>
+                    <span>{s.label}</span>
+                    {!s.done && <span className="go">Start</span>}
+                  </Link>
+                </li>
+              ))}
             </ul>
+          </section>
+
+          <section className="ds-card ds-urgent" aria-labelledby="urgent-h">
+            <h2 id="urgent-h">When to get help urgently</h2>
+            <ul>
+              <li>Chest pain or pressure</li>
+              <li>Trouble breathing</li>
+              <li>Sudden weakness, confusion or trouble speaking</li>
+              <li>Heavy bleeding or a severe allergic reaction</li>
+            </ul>
+            <p>In India, call 112 or go to the nearest hospital. Don&apos;t wait for an AI reply.</p>
           </section>
 
           <section className="ds-card ds-soon" aria-labelledby="soon-h">
             <span className="ds-tag">Coming soon</span>
-            <h2 id="soon-h">Scans explained too</h2>
+            <h2 id="soon-h">Direct WhatsApp bot &amp; trends</h2>
             <p>
-              MRI, CT and other scan reports will be explained in plain language. This is planned,
-              not live yet, and will never replace your doctor or radiologist.
+              Soon you&apos;ll be able to forward reports straight on WhatsApp and track HbA1c, Vitamin D,
+              and thyroid trends over time across family profiles.
             </p>
           </section>
         </div>
@@ -115,7 +212,6 @@ export default function DashboardPage() {
 
       <p className="ds-fine">
         ClarioAI is a health literacy tool, not a medical service. Always consult a qualified doctor.
-        Sample data only.
       </p>
     </AppShell>
   );

@@ -5,123 +5,120 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
-import { OtpInput } from "@/components/otp-input";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { oauthErrorMessage } from "@/lib/oauth-messages";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type AuthFormProps = { mode: "login" | "signup" };
 
-const COUNTRY_CODE = "+91";
-const RESEND_SECONDS = 60; // Supabase allows one SMS per number per 60s by default
 const NOT_CONFIGURED =
   "Sign-in isn't configured yet. Add the public Supabase settings to frontend/.env.local and restart the app.";
-
-/** Accepts "98765 43210", "+91 98765 43210", "09876543210" etc. Returns 10 digits or "". */
-function normalizeIndianMobile(input: string) {
-  let d = input.replace(/\D/g, "");
-  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
-  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
-  return /^[6-9]\d{9}$/.test(d) ? d : "";
-}
-
-const pretty = (d: string) => `${COUNTRY_CODE} ${d.slice(0, 5)} ${d.slice(5)}`;
 
 export function AuthForm({ mode }: AuthFormProps) {
   const isSignup = mode === "signup";
   const router = useRouter();
 
-  const [step, setStep] = useState<"phone" | "otp">("phone");
-  const [raw, setRaw] = useState("");
-  const [mobile, setMobile] = useState(""); // validated 10 digits
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const [error, setError] = useState("");
-  const [otpKey, setOtpKey] = useState(0);
-  const [cooldown, setCooldown] = useState(0);
+  const [info, setInfo] = useState("");
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("setup") === "required") setError(NOT_CONFIGURED);
-  }, []);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [cooldown]);
-
-  async function sendCode(digits: string) {
-    if (!isSupabaseConfigured()) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("setup") === "required") {
       setError(NOT_CONFIGURED);
-      return false;
-    }
-    setPending(true);
-    setError("");
-    try {
-      const { error: err } = await createClient().auth.signInWithOtp({
-        phone: COUNTRY_CODE + digits,
-        options: { shouldCreateUser: isSignup, channel: "sms" },
-      });
-      if (err) {
-        const msg = err.message.toLowerCase();
-        if (!isSignup && (msg.includes("signups not allowed") || msg.includes("not found"))) {
-          setError("We couldn't find an account with this number. Create an account first.");
-        } else if (msg.includes("rate") || err.status === 429) {
-          setError("Too many attempts. Please wait a minute and try again.");
-        } else {
-          setError("We couldn't send the code. Check the number and try again.");
-        }
-        return false;
-      }
-      setCooldown(RESEND_SECONDS);
-      return true;
-    } catch {
-      setError("We couldn't reach the server. Check your connection and try again.");
-      return false;
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function onSubmitPhone(e: React.FormEvent) {
-    e.preventDefault();
-    const digits = normalizeIndianMobile(raw);
-    if (!digits) {
-      setError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    setMobile(digits);
-    if (await sendCode(digits)) {
-      setOtpKey((k) => k + 1);
-      setStep("otp");
+    const oauthErr = oauthErrorMessage(params.get("oauth"));
+    if (oauthErr) setError(oauthErr);
+  }, []);
+
+  async function signInWithGoogle() {
+    if (!isSupabaseConfigured()) {
+      setError(NOT_CONFIGURED);
+      return;
+    }
+    setGooglePending(true);
+    setError("");
+    setInfo("");
+    try {
+      const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"));
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      if (next !== "/dashboard") callbackUrl.searchParams.set("next", next);
+
+      const { error: err } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callbackUrl.toString() },
+      });
+      if (err) {
+        setError("We couldn't start Google sign-in right now. Try email sign-in below.");
+        setGooglePending(false);
+      }
+    } catch {
+      setError("We couldn't reach the sign-in service. Check your connection and try again.");
+      setGooglePending(false);
     }
   }
 
-  async function resend() {
-    if (cooldown > 0 || pending) return;
-    if (await sendCode(mobile)) setOtpKey((k) => k + 1);
-  }
+  async function onSubmitEmail(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setError(NOT_CONFIGURED);
+      return;
+    }
 
-  async function verify(token: string) {
-    if (pending) return;
     setPending(true);
     setError("");
+    setInfo("");
     try {
-      const { error: err } = await createClient().auth.verifyOtp({
-        phone: COUNTRY_CODE + mobile,
-        token,
-        type: "sms",
-      });
-      if (err) {
-        setError("That code is incorrect or has expired. Try again or request a new code.");
-        setOtpKey((k) => k + 1); // clears the boxes
-        setPending(false);
-        return;
+      const supabase = createClient();
+      if (isSignup) {
+        const { data, error: err } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+          },
+        });
+        if (err) {
+          setError(err.message || "Could not create your account. Try again.");
+          return;
+        }
+        if (data.session) {
+          const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"));
+          router.replace(next);
+          router.refresh();
+        } else {
+          setInfo("Check your inbox and click the confirmation link to activate your ClarioAI account.");
+        }
+      } else {
+        const { error: err } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (err) {
+          setError("Incorrect email or password. Please check and try again.");
+          return;
+        }
+        const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"));
+        router.replace(next);
+        router.refresh();
       }
-      const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"));
-      router.replace(next);
-      router.refresh();
     } catch {
-      setError("We couldn't verify the code. Check your connection and try again.");
+      setError("We couldn't reach the server. Check your connection and try again.");
+    } finally {
       setPending(false);
     }
   }
@@ -143,7 +140,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </ul>
         </div>
 
-        <p className="au-brand-foot">Product preview. Please don&apos;t upload real medical records yet.</p>
+        <p className="au-brand-foot">ClarioAI is a health literacy tool, not a medical service.</p>
       </aside>
 
       <section className="au-pane">
@@ -152,75 +149,75 @@ export function AuthForm({ mode }: AuthFormProps) {
         </div>
 
         <div className="au-card">
-          {step === "phone" ? (
-            <form onSubmit={onSubmitPhone} noValidate>
-              <span className="au-icon"><Icon name={isSignup ? "users" : "shield"} size={20} /></span>
-              <h1>{isSignup ? "Create your account" : "Welcome back"}</h1>
-              <p className="au-copy">
-                {isSignup
-                  ? "Enter your mobile number. We'll text you a 6-digit code to verify it."
-                  : "Enter your mobile number and we'll text you a 6-digit sign-in code."}
-              </p>
+          <span className="au-icon"><Icon name={isSignup ? "users" : "shield"} size={20} /></span>
+          <h1>{isSignup ? "Create your free account" : "Welcome back"}</h1>
+          <p className="au-copy">
+            {isSignup
+              ? "Save your family's lab reports and access ClarioAI anytime."
+              : "Sign in to open your ClarioAI workspace and saved reports."}
+          </p>
 
-              <label className="au-label" htmlFor="phone">Mobile number</label>
-              <div className={"au-phone" + (error && step === "phone" ? " invalid" : "")}>
-                <span className="au-cc" aria-hidden="true">🇮🇳 {COUNTRY_CODE}</span>
-                <input
-                  id="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  placeholder="98765 43210"
-                  value={raw}
-                  onChange={(e) => { setRaw(e.target.value); setError(""); }}
-                  aria-describedby="phone-help"
-                  aria-invalid={!!error}
-                  autoFocus
-                />
-              </div>
-              <p className="au-help" id="phone-help">We&apos;ll only use this number to verify it&apos;s you.</p>
+          <button
+            type="button"
+            className="au-google"
+            onClick={() => void signInWithGoogle()}
+            disabled={googlePending || pending}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z" />
+              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z" />
+              <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1Z" />
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5Z" />
+            </svg>
+            {googlePending ? "Redirecting to Google…" : "Continue with Google"}
+          </button>
 
-              {error && <p className="au-error" role="alert">{error}</p>}
+          <div className="au-divider"><span>or continue with email</span></div>
 
-              <button className="au-btn" type="submit" disabled={pending || raw.replace(/\D/g, "").length < 10}>
-                {pending ? "Sending code…" : "Send code"}
-              </button>
+          <form onSubmit={onSubmitEmail} noValidate>
+            <label className="au-label" htmlFor="email">Email address</label>
+            <input
+              id="email"
+              className="au-input"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setError(""); }}
+              required
+            />
 
-              <p className="au-switch">
-                {isSignup ? "Already have an account?" : "New to ClarioAI?"}{" "}
-                <Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Sign in" : "Create an account"}</Link>
-              </p>
-              <p className="au-fine">Standard SMS charges from your carrier may apply.</p>
-            </form>
-          ) : (
-            <div>
-              <button className="au-change" type="button" onClick={() => { setStep("phone"); setError(""); }}>
-                ← Change number
-              </button>
-              <span className="au-icon"><Icon name="shield" size={20} /></span>
-              <h1>Enter the 6-digit code</h1>
-              <p className="au-copy">We sent a code by SMS to <b>{pretty(mobile)}</b>.</p>
+            <label className="au-label" htmlFor="password" style={{ marginTop: 14 }}>Password</label>
+            <input
+              id="password"
+              className="au-input"
+              type="password"
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              placeholder={isSignup ? "At least 6 characters" : "Your password"}
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              required
+            />
 
-              <OtpInput key={otpKey} disabled={pending} invalid={!!error} onComplete={verify} />
+            {error && <p className="au-error" role="alert">{error}</p>}
+            {info && <p className="au-info" role="status">{info}</p>}
 
-              <div aria-live="polite" className="au-status">
-                {pending ? "Verifying…" : ""}
-              </div>
-              {error && <p className="au-error" role="alert">{error}</p>}
+            <button className="au-btn" type="submit" disabled={pending || googlePending}>
+              {pending ? (isSignup ? "Creating account…" : "Signing in…") : isSignup ? "Create account" : "Sign in"}
+            </button>
+          </form>
 
-              <p className="au-resend">
-                Didn&apos;t get it?{" "}
-                {cooldown > 0 ? (
-                  <span>Resend in 0:{String(cooldown).padStart(2, "0")}</span>
-                ) : (
-                  <button type="button" onClick={resend} disabled={pending}>Resend code</button>
-                )}
-              </p>
-            </div>
-          )}
+          <p className="au-switch">
+            {isSignup ? "Already have an account?" : "New to ClarioAI?"}{" "}
+            <Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Sign in" : "Create an account"}</Link>
+          </p>
+          <p className="au-switch" style={{ marginTop: 10 }}>
+            Just want to test it first?{" "}
+            <Link href="/chat">Try ClarioAI without signing in →</Link>
+          </p>
         </div>
 
-        <p className="au-legal">By continuing you confirm you&apos;re using a product preview, not a medical service.</p>
+        <p className="au-legal">Explanations are for health literacy only. Always consult a qualified doctor.</p>
       </section>
     </main>
   );

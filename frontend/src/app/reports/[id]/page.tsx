@@ -1,19 +1,166 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AppShell } from "@/components/app-shell";
-import { Icon } from "@/components/icon";
-import { PageHeading, Status } from "@/components/ui";
-import { documents, patientForDocument } from "@/lib/mock-data";
+"use client";
 
-export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const document = documents.find((item) => item.id === id);
-  if (!document) notFound();
-  const patient = patientForDocument(document);
-  return <AppShell>
-    <PageHeading eyebrow="Document insight" title="AI report summary" description="A structured place for findings and observations associated with a document." action={<Link href={`/patients/${document.patientId}`} className="button button-secondary">Patient record <Icon name="external" size={14} /></Link>} />
-    <div className="panel" style={{ marginBottom: 16 }}><div className="panel-header"><div style={{ display: "flex", alignItems: "center", gap: 11 }}><span className="file-icon"><Icon name="file" size={16} /></span><div><h2 className="panel-title">{document.name}</h2><p className="panel-description">{patient?.name} · Uploaded {document.date} · {document.kind}</p></div></div><Status status={document.status} /></div><div style={{ padding: "11px 19px", background: "#faf9f5", color: "#756e5c", fontSize: 10, lineHeight: 1.55 }}>Sample report layout. The text below is fictional placeholder content; no document has been analyzed and no clinical conclusions are being made.</div></div>
-    <div className="summary-grid"><section className="panel"><div className="panel-header"><div><h2 className="panel-title">Extracted findings</h2><p className="panel-description">Structured fields that an approved workflow could populate</p></div><span className="mock-label">PLACEHOLDER</span></div><div className="summary-section"><h3 className="summary-heading"><Icon name="clipboard" size={15} /> Document overview</h3><p>This sample record is labeled as a routine laboratory report. In a connected workflow, this section would summarize document type, collection date, and source organization after verification.</p></div><div className="summary-section"><h3 className="summary-heading"><Icon name="activity" size={15} /> Key observations</h3><div className="observation"><Icon name="check" size={15} className="observation-mark" /><span>Observation placeholder — values and interpretation are not available in demo mode.</span></div><div className="observation"><Icon name="clock" size={15} className="observation-mark" /><span>Review status: pending clinician review in this sample layout.</span></div></div><div className="summary-section"><h3 className="summary-heading"><Icon name="note" size={15} /> Summary</h3><p>A concise, plain-language summary would appear here after document processing is implemented. This placeholder should not be used to guide care.</p></div></section>
-      <aside className="panel"><div className="panel-header"><div><h2 className="panel-title">Record details</h2><p className="panel-description">Source information</p></div></div><div className="summary-section"><div className="info-field-label">Patient</div><div className="info-field-value"><Link href={`/patients/${document.patientId}`}>{patient?.name}</Link></div></div><div className="summary-section"><div className="info-field-label">Document date</div><div className="info-field-value">{document.date}</div></div><div className="summary-section"><div className="info-field-label">File details</div><div className="info-field-value">{document.kind} · {document.size}</div></div><div className="summary-section"><div className="info-field-label">Processing</div><div className="info-field-value">Not connected</div></div><p className="notice">ClarioAI’s AI processing is not implemented in this frontend preview.</p></aside></div>
-  </AppShell>;
+import { use, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/app-shell";
+import { PageHeading } from "@/components/ui";
+import {
+  buildWhatsAppShareUrl,
+  deleteSavedReport,
+  getSavedReportById,
+  type AnalyzedReport,
+} from "@/lib/report-store";
+
+export default function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const [report, setReport] = useState<AnalyzedReport | null | undefined>(undefined);
+
+  useEffect(() => {
+    setReport(getSavedReportById(id));
+  }, [id]);
+
+  if (report === undefined) {
+    return (
+      <AppShell>
+        <p role="status">Loading report…</p>
+      </AppShell>
+    );
+  }
+
+  if (!report) {
+    return (
+      <AppShell>
+        <PageHeading
+          eyebrow="Report not found"
+          title="We couldn't find this report"
+          description="Saved reports are stored on the browser where you analyzed them."
+          action={<Link href="/upload" className="button button-primary">Analyze a report</Link>}
+        />
+        <section className="ds-card" style={{ textAlign: "center", padding: 32 }}>
+          <Link href="/documents" className="button button-secondary">Back to saved reports</Link>
+        </section>
+      </AppShell>
+    );
+  }
+
+  const flagged = report.results.filter((r) => r.flag === "high" || r.flag === "low");
+
+  return (
+    <AppShell>
+      <PageHeading
+        eyebrow={`${report.patientLabel} · ${new Date(report.createdAt).toLocaleDateString()}`}
+        title={report.reportTitle}
+        description={`${report.fileName} · ${report.results.length} values extracted`}
+        action={
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <a
+              href={buildWhatsAppShareUrl(report.whatsappSummary || report.summary)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button button-primary"
+            >
+              Share on WhatsApp
+            </a>
+            <Link href="/documents" className="button button-secondary">All reports</Link>
+          </div>
+        }
+      />
+
+      <div className="ds-grid">
+        <div className="ds-stack">
+          {report.redFlag && (
+            <section className="ds-card ds-urgent" role="alert">
+              <h2>Urgent medical care recommended</h2>
+              <p>Please see a doctor immediately, go to the nearest hospital, or call 112 in India.</p>
+            </section>
+          )}
+
+          <section className="ds-card">
+            <div className="ds-card-head">
+              <div>
+                <h2>Plain-language summary</h2>
+                <p>{flagged.length > 0 ? `${flagged.length} value(s) outside normal range` : "No out-of-range values flagged"}</p>
+              </div>
+              <span className="ds-tag">{report.language}</span>
+            </div>
+            <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.65 }}>{report.summary}</p>
+            <p className="ds-nudge">🩺 {report.urgencyNote}</p>
+          </section>
+
+          <section className="ds-card">
+            <div className="ds-card-head">
+              <div>
+                <h2>All extracted values</h2>
+                <p>Values outside the printed reference range appear first</p>
+              </div>
+            </div>
+            <div className="ds-insight">
+              {report.results.map((item, idx) => (
+                <div key={`${item.testName}-${idx}`} className="ds-insight-row">
+                  <div className="ds-insight-main">
+                    <b>{item.testName}</b>
+                    <span>{item.value}{item.unit ? ` ${item.unit}` : ""}</span>
+                    {item.referenceRange && (
+                      <span style={{ fontSize: 12, color: "#76847b" }}>Normal: {item.referenceRange}</span>
+                    )}
+                    {item.flag === "high" || item.flag === "low" ? (
+                      <span className={`ds-pill ${item.flag}`}>{item.flag.toUpperCase()}</span>
+                    ) : item.flag === "normal" ? (
+                      <span className="ds-pill" style={{ background: "#e5f3ea", color: "#1b5e3a" }}>NORMAL</span>
+                    ) : null}
+                  </div>
+                  {item.explanation && <p>{item.explanation}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="ds-stack">
+          {report.doctorQuestions.length > 0 && (
+            <section className="ds-card">
+              <div className="ds-card-head">
+                <div>
+                  <h2>Questions for your doctor</h2>
+                  <p>Take these to your appointment</p>
+                </div>
+              </div>
+              <ol className="ds-qs">
+                {report.doctorQuestions.map((q) => <li key={q}>{q}</li>)}
+              </ol>
+            </section>
+          )}
+
+          <section className="ds-card">
+            <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Next steps</h2>
+            <div style={{ display: "grid", gap: 10 }}>
+              <Link
+                href={`/chat?prompt=${encodeURIComponent(`Help me understand my ${report.reportTitle}: ${report.summary}`)}`}
+                className="button button-primary"
+                style={{ justifyContent: "center" }}
+              >
+                Ask follow-up questions in Chat
+              </Link>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => {
+                  deleteSavedReport(report.id);
+                  router.push("/documents");
+                }}
+              >
+                Delete this report
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <p className="ds-fine">
+        ClarioAI is a health literacy tool, not a medical service. Always confirm findings with a qualified doctor.
+      </p>
+    </AppShell>
+  );
 }

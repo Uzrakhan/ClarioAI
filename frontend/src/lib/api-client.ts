@@ -30,6 +30,40 @@ export async function authenticatedApiFetch(path: string, init: RequestInit = {}
 
 export type BackendCurrentUser = { id: string };
 
+export type BackendPatient = {
+  id: string;
+  display_name: string;
+  relationship: string;
+  created_at: string;
+};
+
+async function patientRequest(path: string, init?: RequestInit) {
+  const response = await authenticatedApiFetch(path, init);
+  if (!response.ok) {
+    if (response.status === 401) throw new Error("Your session has expired. Please sign in again.");
+    if (response.status === 404) throw new Error("Patient not found or access denied.");
+    if (response.status === 422) throw new Error("Please check the patient details.");
+    throw new Error("The patient service is unavailable. Please try again.");
+  }
+  return response;
+}
+
+export async function listPatients(): Promise<BackendPatient[]> {
+  return (await patientRequest("/patients")).json();
+}
+
+export async function createPatient(display_name: string, relationship: string): Promise<BackendPatient> {
+  return (await patientRequest("/patients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ display_name, relationship }),
+  })).json();
+}
+
+export async function getPatient(id: string): Promise<BackendPatient> {
+  return (await patientRequest(`/patients/${encodeURIComponent(id)}`)).json();
+}
+
 export async function getBackendCurrentUser() {
   const response = await authenticatedApiFetch("/auth/me");
   if (!response.ok) {

@@ -1,6 +1,9 @@
 import asyncio
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+
+from app.api.dependencies import get_current_user
+from app.schemas.auth import AuthenticatedUser
 
 from app.services.document_service import (
     extract_pdf_text,
@@ -13,12 +16,15 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 
 @router.post("/extract")
 async def extract_document(
+    response: Response,
     file: UploadFile = File(...),
+    _user: AuthenticatedUser = Depends(get_current_user),
 ): 
+    response.headers["Cache-Control"] = "no-store"
     if file.content_type != "application/pdf":
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            details="Only PDF files are supported."
+            detail="Only PDF files are supported."
         )
 
 

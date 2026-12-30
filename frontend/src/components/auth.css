@@ -33,7 +33,15 @@
 .au-phone input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; font: inherit; font-size: 17px; letter-spacing: .02em; color: var(--ink); }
 .au-phone input:focus-visible { outline: none; }
 .au-help { margin: 8px 0 0; color: var(--mut); font-size: 12.5px; }
+.au-google { width: 100%; height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.au-google:hover:not(:disabled) { border-color: #b7c6bc; background: #f8faf7; }
+.au-google:disabled { opacity: .6; cursor: not-allowed; }
+.au-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: #8c9890; font-size: 12.5px; }
+.au-divider::before, .au-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.au-input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+.au-input:focus { outline: none; border-color: var(--g2); box-shadow: 0 0 0 4px rgba(40,91,73,.12); }
 .au-error { margin: 14px 0 0; padding: 11px 13px; border: 1px solid #efd3ce; border-radius: 10px; background: #fbf0ee; color: #8a3a30; font-size: 13.5px; line-height: 1.5; }
+.au-info { margin: 14px 0 0; padding: 11px 13px; border: 1px solid #cbe2d3; border-radius: 10px; background: #eef7f1; color: #1d4c3b; font-size: 13.5px; line-height: 1.5; }
 .au-btn { width: 100%; height: 54px; margin-top: 22px; border: 0; border-radius: 12px; background: var(--g1); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s; }
 .au-btn:hover:not(:disabled) { background: var(--g0); }
 .au-btn:disabled { opacity: .5; cursor: not-allowed; }

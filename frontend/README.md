@@ -30,4 +30,6 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. `/dashboard`, `/patients`, and `/documents` (and the related upload/report preview routes) require a verified Supabase session. All displayed patient/document records remain synthetic frontend sample data; patient CRUD, real document uploads, and AI processing are not implemented.
+Open http://localhost:3000. `/dashboard`, `/patients`, and `/documents` (and the related upload/report preview routes) require a verified Supabase session. Patient listing, creation, and profile views use the FastAPI backend. Start it from the backend directory with `python -m uvicorn app.main:app --reload --port 8000` after configuring its `.env` and the Supabase patient schema.
+
+Dashboard document examples and the document library still use sample data. The Add report page sends a text-based PDF of up to 10 MiB to the authenticated FastAPI extraction endpoint and displays the results. It does not save the PDF or send it to an AI provider. Scanned PDFs and photos require OCR support. Patient editing and deletion, persistent document uploads, and saved AI explanations remain future work. The separate chat route requires a server-side `ANTHROPIC_API_KEY` and can optionally use `CLARIO_MODEL`.

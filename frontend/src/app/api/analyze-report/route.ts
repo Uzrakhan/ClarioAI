@@ -1,0 +1,248 @@
+import { NextResponse } from "next/server";
+import { cleanModelOutput, getGroqConfig } from "@/lib/groq-ai";
+import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
+import type { AnalyzedReport, AnalyzedResultItem, ReportLanguage } from "@/lib/report-store";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+const MAX_B64_LENGTH = 6_000_000;
+const OK_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+
+const hits = new Map<string, number[]>();
+function limited(key: string, max = 12, windowMs = 10 * 60_000) {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) return true;
+  recent.push(now);
+  hits.set(key, recent);
+  return false;
+}
+
+function clientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return req.headers.get("x-real-ip")?.trim() || "guest";
+}
+
+const LANG_INSTRUCTION: Record<ReportLanguage, string> = {
+  hinglish: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in natural everyday Hinglish (Hindi written in Roman letters mixed with common English medical terms).",
+  english: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in clear, simple everyday English.",
+  hindi: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in simple Hindi (Devanagari script) keeping common medical test names clear.",
+};
+
+function structuredPrompt(language: ReportLanguage): string {
+  return `You are ClarioAI, an Indian medical-report health literacy assistant.
+Analyze the provided lab report (extracted PDF text or photo) and return ONLY a valid JSON object matching this exact schema:
+
+{
+  "reportTitle": "Short descriptive title e.g. Complete Blood Count & Sugar",
+  "summary": "2-3 short plain-language sentences summarizing what this report checks and the main takeaway.",
+  "urgency": "routine" | "soon" | "urgent",
+  "urgencyNote": "One clear sentence telling the user when to see a doctor (for critical values, tell them to seek urgent medical care or call 112 in India).",
+  "redFlag": false,
+  "results": [
+    {
+      "testName": "Exact test name from the report",
+      "value": "Exact value printed on the report",
+      "unit": "Unit or empty string",
+      "referenceRange": "Printed reference range or empty string",
+      "flag": "low" | "normal" | "high" | "unknown",
+      "explanation": "1 short plain-language sentence explaining what this test measures and what this result means."
+    }
+  ],
+  "doctorQuestions": [
+    "Practical question 1 to ask the doctor",
+    "Practical question 2 to ask the doctor",
+    "Practical question 3 to ask the doctor"
+  ],
+  "whatsappSummary": "Short, clean WhatsApp-ready summary (using *single asterisks* for bold, simple bullets, max 900 chars) suitable for forwarding to family."
+}
+
+RULES:
+- ${LANG_INSTRUCTION[language]}
+- NEVER diagnose a disease and NEVER tell the user to start/stop/change medicines.
+- ONLY extract numbers actually visible in the report. NEVER invent or guess values.
+- Put abnormal values ("high" or "low") FIRST in the results array, followed by key normal values (up to 16 total results).
+- Set "redFlag": true ONLY for potentially critical/dangerous values (e.g. Hb < 7 g/dL, platelets < 50,000, very high potassium > 6.0, blood sugar > 400 or < 55, etc.).
+- Do NOT include patient names, phone numbers, addresses, or lab IDs anywhere in the JSON.
+- Output strict JSON only, with no markdown code fences or extra text.`;
+}
+
+function normalizeFlag(val: unknown): AnalyzedResultItem["flag"] {
+  const s = String(val ?? "").toLowerCase().trim();
+  if (s === "low" || s === "high" || s === "normal") return s;
+  return "unknown";
+}
+
+function normalizeUrgency(val: unknown): AnalyzedReport["urgency"] {
+  const s = String(val ?? "").toLowerCase().trim();
+  if (s === "urgent" || s === "soon") return s;
+  return "routine";
+}
+
+export async function POST(req: Request) {
+  if (limited(`analyze:${clientIp(req)}`)) {
+    return NextResponse.json({ error: "Too many report analyses. Please wait a few minutes." }, { status: 429 });
+  }
+
+  const cfg = getGroqConfig();
+  if (!cfg.apiKey) {
+    return NextResponse.json({ error: "AI service is not configured yet (missing GROQ_API_KEY)." }, { status: 503 });
+  }
+
+  let body: {
+    language?: string;
+    fileName?: string;
+    mime?: string;
+    data?: string;
+    sampleText?: string;
+    patientLabel?: string;
+  };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const language: ReportLanguage =
+    body.language === "english" || body.language === "hindi" ? body.language : "hinglish";
+  const fileName = (body.fileName || "lab-report.pdf").slice(0, 120);
+  const patientLabel = (body.patientLabel || "Self").slice(0, 60);
+
+  let model = cfg.textModel;
+  let userContent: unknown;
+  let fileKind: "PDF" | "IMG" = "PDF";
+
+  if (typeof body.sampleText === "string" && body.sampleText.trim().length > 20) {
+    userContent = `Analyze this lab report text:\n\n${body.sampleText.slice(0, 15_000)}`;
+  } else {
+    const mime = (body.mime ?? "").toLowerCase();
+    const data = body.data ?? "";
+    if (!OK_MIME.has(mime) || typeof data !== "string" || !data) {
+      return NextResponse.json({ error: "Please upload a PDF, JPG, PNG, or WebP report." }, { status: 400 });
+    }
+    if (data.length > MAX_B64_LENGTH) {
+      return NextResponse.json({ error: "File is too large. Please keep it under 4.5 MB." }, { status: 413 });
+    }
+
+    if (mime === "application/pdf") {
+      fileKind = "PDF";
+      try {
+        const bytes = new Uint8Array(Buffer.from(data, "base64"));
+        const extracted = await extractPdfTextFromBuffer(bytes);
+        if (!extracted.hasText) {
+          return NextResponse.json(
+            {
+              error:
+                "This PDF looks like a scanned image without selectable text. Please take a clear phone photo or screenshot of the pages and upload it as JPG/PNG.",
+            },
+            { status: 422 },
+          );
+        }
+        userContent = `Analyze this PDF lab report (${extracted.totalPages} page(s)):\n\n${extracted.text}`;
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "";
+        return NextResponse.json(
+          {
+            error:
+              code === "ENCRYPTED_PDF"
+                ? "This PDF is password-protected. Please unlock it or upload photos of the pages."
+                : "Could not read this PDF. Try uploading a clear photo of the report instead.",
+          },
+          { status: 422 },
+        );
+      }
+    } else {
+      fileKind = "IMG";
+      model = cfg.visionModel;
+      userContent = [
+        { type: "text", text: "Read every visible test value, unit, and reference range in this lab report photo and return the JSON." },
+        { type: "image_url", image_url: { url: `data:${mime};base64,${data}` } },
+      ];
+    }
+  }
+
+  const upstream = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${cfg.apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      max_completion_tokens: 2000,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: structuredPrompt(language) },
+        { role: "user", content: userContent },
+      ],
+    }),
+  }).catch(() => null);
+
+  if (!upstream || !upstream.ok) {
+    return NextResponse.json({ error: "Could not analyze the report right now. Please try again." }, { status: 502 });
+  }
+
+  const json = (await upstream.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+
+  const rawText = cleanModelOutput(json.choices?.[0]?.message?.content ?? "");
+  const jsonStart = rawText.indexOf("{");
+  const jsonEnd = rawText.lastIndexOf("}");
+  if (jsonStart === -1 || jsonEnd === -1) {
+    return NextResponse.json({ error: "Could not parse the report cleanly. Please try again or use Chat." }, { status: 502 });
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawText.slice(jsonStart, jsonEnd + 1)) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Could not parse the report cleanly. Please try again." }, { status: 502 });
+  }
+
+  const rawResults = Array.isArray(parsed.results) ? parsed.results : [];
+  const results: AnalyzedResultItem[] = rawResults
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => ({
+      testName: String(item.testName ?? item.test_name ?? "Test").trim(),
+      value: String(item.value ?? "").trim(),
+      unit: String(item.unit ?? "").trim(),
+      referenceRange: String(item.referenceRange ?? item.reference_range ?? "").trim(),
+      flag: normalizeFlag(item.flag),
+      explanation: String(item.explanation ?? "").trim(),
+    }))
+    .filter((r) => r.testName && r.value);
+
+  // Ensure abnormal values are always shown first
+  results.sort((a, b) => {
+    const score = (f: AnalyzedResultItem["flag"]) => (f === "high" || f === "low" ? 0 : f === "normal" ? 1 : 2);
+    return score(a.flag) - score(b.flag);
+  });
+
+  const doctorQuestions = Array.isArray(parsed.doctorQuestions)
+    ? parsed.doctorQuestions.map((q) => String(q).trim()).filter(Boolean).slice(0, 5)
+    : [];
+
+  const report: AnalyzedReport = {
+    id: `rep_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    fileName,
+    fileKind,
+    language,
+    patientLabel,
+    reportTitle: String(parsed.reportTitle ?? "Lab Report Summary").trim(),
+    summary: String(parsed.summary ?? "").trim(),
+    urgency: normalizeUrgency(parsed.urgency),
+    urgencyNote: String(parsed.urgencyNote ?? "Please share this report with a qualified doctor.").trim(),
+    redFlag: Boolean(parsed.redFlag),
+    results,
+    doctorQuestions,
+    whatsappSummary: String(parsed.whatsappSummary ?? parsed.summary ?? "").trim(),
+  };
+
+  return NextResponse.json(report);
+}

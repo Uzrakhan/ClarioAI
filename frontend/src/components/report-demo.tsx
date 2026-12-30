@@ -30,9 +30,9 @@ const nudge: Record<L, string> = {
 };
 
 export function ReportDemo() {
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState<number>(rows.length);
   const [lang, setLang] = useState<L>("hing");
-  const ticks = useRef(0);
+  const ticks = useRef<number>(rows.length);
   const { ref, playing, reduced } = usePlaying<HTMLDivElement>();
 
   useEffect(() => {

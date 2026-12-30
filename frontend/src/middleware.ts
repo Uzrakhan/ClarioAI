@@ -14,7 +14,7 @@ function redirectWithRefreshedCookies(response: NextResponse, destination: URL) 
 }
 
 function isProtectedPath(pathname: string) {
-  return ["/dashboard", "/patients", "/documents", "/upload", "/reports"]
+  return ["/patients"]
     .some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 

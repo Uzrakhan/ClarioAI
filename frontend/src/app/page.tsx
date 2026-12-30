@@ -4,16 +4,16 @@ import { LiveDemo } from "@/components/live-demo";
 import { ReportDemo } from "@/components/report-demo";
 import { RotatingWord } from "@/components/rotating-word";
 import { WhatsAppDemo } from "@/components/whatsapp-demo";
+import { getWhatsAppHref } from "@/lib/whatsapp-link";
 import "./marketing.css";
 
-// TODO: replace with your real WhatsApp Business number (country code, no + or spaces)
-const WHATSAPP = "https://wa.me/91XXXXXXXXXX?text=Hi";
+const WHATSAPP_HREF = getWhatsAppHref("Hi ClarioAI");
 
 const how = [
-  { title: "Reads any lab report", copy: "Photo, scan or PDF. Every value, unit and normal range is captured exactly as printed." },
-  { title: "Finds what matters", copy: "Values outside the normal range rise to the top, so you know where to look first." },
-  { title: "Explains it simply", copy: "What each value means in everyday words, in the language you actually speak." },
-  { title: "Tells you what to do next", copy: "ClarioAI never diagnoses. It says when to see a doctor and what to ask them." },
+  { title: "Reads any lab report", copy: "Phone photo or PDF from any lab. Every value, unit and printed normal range is pulled cleanly." },
+  { title: "Finds what matters", copy: "Values outside the normal range rise to the top with clear HIGH / LOW flags so you know where to look first." },
+  { title: "Explains it simply", copy: "What each value means in everyday words—in Hinglish, Hindi or English—by text or voice." },
+  { title: "Tells you what to do next", copy: "ClarioAI never diagnoses. It tells you how soon to see a doctor and gives you 3 smart questions to ask them." },
 ];
 
 const tongues = [
@@ -23,10 +23,10 @@ const tongues = [
 ];
 
 const promises = [
-  { icon: "shield" as const, title: "Never diagnoses", copy: "It explains what your numbers mean. It never tells you what you have." },
-  { icon: "activity" as const, title: "Points you to a doctor", copy: "Anything outside the normal range comes with a clear next step." },
-  { icon: "check" as const, title: "Your numbers, exactly", copy: "Every value comes from your own report. Nothing is guessed or made up." },
-  { icon: "folder" as const, title: "Private by design", copy: "Reports are meant to be visible only to you, and deletable whenever you want." },
+  { icon: "shield" as const, title: "Never diagnoses", copy: "It explains what your numbers mean. It never tells you what disease you have or changes medicines." },
+  { icon: "activity" as const, title: "Points you to a doctor", copy: "Anything outside the normal range comes with a clear next step and urgent 112 red-flag alerts." },
+  { icon: "check" as const, title: "Your numbers, exactly", copy: "Every value comes from your own report. Nothing is invented or guessed." },
+  { icon: "folder" as const, title: "Built for Indian families", copy: "1-tap WhatsApp summary sharing so you can easily explain Mom or Dad's report to the family." },
 ];
 
 export default function HomePage() {
@@ -39,24 +39,24 @@ export default function HomePage() {
             <span className="cl-brand-text">Clario<span>AI</span></span>
           </Link>
           <nav className="cl-nav" aria-label="Main navigation">
-            <a href="#whatsapp">WhatsApp</a>
             <a href="#how-it-works">How it works</a>
             <a href="#languages">Languages</a>
-            <a href="#privacy">Privacy</a>
+            <a href="#whatsapp">WhatsApp</a>
+            <a href="#privacy">Safety</a>
           </nav>
           <div className="cl-actions">
             <Link href="/login" className="cl-link">Sign in</Link>
-            <Link href="/signup" className="cl-btn cl-btn-solid">Open web app</Link>
+            <Link href="/chat" className="cl-btn cl-btn-solid">Try free now</Link>
           </div>
           <details className="cl-menu">
             <summary aria-label="Open navigation menu"><span /><span /><span /></summary>
             <nav aria-label="Mobile navigation">
-              <a href="#whatsapp">WhatsApp</a>
               <a href="#how-it-works">How it works</a>
               <a href="#languages">Languages</a>
-              <a href="#privacy">Privacy</a>
+              <a href="#whatsapp">WhatsApp</a>
+              <a href="#privacy">Safety</a>
               <Link href="/login">Sign in</Link>
-              <Link href="/signup">Open web app</Link>
+              <Link href="/chat">Try free now</Link>
             </nav>
           </details>
         </div>
@@ -65,21 +65,21 @@ export default function HomePage() {
       {/* Hero */}
       <section className="cl-hero cl-wrap">
         <div className="cl-hero-copy">
-          <a href="#coming-soon" className="cl-pill"><i /> Coming soon: MRI &amp; CT scan explanations</a>
+          <Link href="/upload" className="cl-pill"><i /> Free web app · PDF, photo &amp; voice questions</Link>
           <h1>Your report, explained simply in <RotatingWord /></h1>
           <p className="cl-lead">
-            Confused by a lab report or a medical term? Send it on WhatsApp and get
-            plain answers in your own language. ClarioAI clears the confusion and tells
-            you when it&apos;s time to see a doctor.
+            Confused by a blood test or lab report? Upload a photo or PDF on the web and get
+            plain answers in seconds—in Hinglish, Hindi or English. Share a clean summary with
+            family on WhatsApp in one tap.
           </p>
           <div className="cl-cta-row">
-            <a href={WHATSAPP} className="cl-btn cl-btn-mint cl-btn-lg">Chat on WhatsApp</a>
-            <Link href="/signup" className="cl-btn cl-btn-ghost cl-btn-lg">Use the web app</Link>
+            <Link href="/chat" className="cl-btn cl-btn-mint cl-btn-lg">Explain a report free</Link>
+            <Link href="/upload" className="cl-btn cl-btn-ghost cl-btn-lg">Structured analyzer</Link>
           </div>
           <ul className="cl-facts">
-            <li><b>Photo or PDF</b> of any report</li>
-            <li><b>Hinglish</b>, Hindi &amp; English</li>
-            <li><b>Plain answers</b> about reports and conditions, never a diagnosis</li>
+            <li><b>No signup needed</b> to try right now</li>
+            <li><b>Photo, PDF or voice</b> in Hinglish, Hindi &amp; English</li>
+            <li><b>Plain answers</b> and doctor questions, never a diagnosis</li>
           </ul>
         </div>
 
@@ -92,27 +92,7 @@ export default function HomePage() {
             <span><i className="low" /> Haemoglobin <em>Low</em></span>
             <span><i className="high" /> Fasting glucose <em>High</em></span>
           </div>
-          <p className="cl-stage-note">Simulated chat using a sample report</p>
-        </div>
-      </section>
-
-      {/* WhatsApp */}
-      <section id="whatsapp" className="cl-section cl-wrap cl-split">
-        <div className="cl-stage cl-stage-sm">
-          <WhatsAppDemo script="followup" />
-        </div>
-        <div>
-          <h2>Send a photo. Get answers.</h2>
-          <p className="cl-sub">
-            No app to download and no long forms. Forward your report on WhatsApp and
-            ask anything, by text or by voice note.
-          </p>
-          <ul className="cl-points">
-            <li><b>Photo or PDF, any lab</b><span>Even a quick phone photo or a scanned copy works.</span></li>
-            <li><b>Ask by voice note</b><span>Speak your question the way you would to a family member.</span></li>
-            <li><b>Share with family</b><span>Get a simple summary you can forward to parents or siblings.</span></li>
-          </ul>
-          <a href={WHATSAPP} className="cl-btn cl-btn-mint cl-btn-lg">Chat on WhatsApp</a>
+          <p className="cl-stage-note">Sample explanation · Try live on the web app now</p>
         </div>
       </section>
 
@@ -120,7 +100,7 @@ export default function HomePage() {
       <section id="how-it-works" className="cl-section cl-wrap">
         <div className="cl-head">
           <h2>Three pages of numbers, made clear.</h2>
-          <p>Switch the language and watch the same report explained three ways.</p>
+          <p>Switch the language and see how ClarioAI breaks down a blood report.</p>
         </div>
         <div className="cl-feature">
           <ReportDemo />
@@ -140,7 +120,7 @@ export default function HomePage() {
       <section id="languages" className="cl-section cl-wrap">
         <div className="cl-head">
           <h2>Explained the way you speak.</h2>
-          <p>Hinglish first, because that&apos;s how most of us actually talk. More Indian languages are planned.</p>
+          <p>Hinglish first, because that&apos;s how most Indian families actually talk. More regional languages coming soon.</p>
         </div>
         <div className="cl-tongues">
           {tongues.map((t) => (
@@ -152,11 +132,36 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Web + WhatsApp Sharing */}
+      <section id="whatsapp" className="cl-section cl-wrap cl-split">
+        <div className="cl-stage cl-stage-sm">
+          <WhatsAppDemo script="followup" />
+        </div>
+        <div>
+          <span className="cl-badge">{WHATSAPP_HREF ? "Live now" : "Direct bot coming soon"}</span>
+          <h2>Upload on web. Share on WhatsApp.</h2>
+          <p className="cl-sub">
+            Start right in your browser—snap a photo, drop a PDF, or tap the mic to ask by voice.
+            Then forward the clean Hinglish summary to your family WhatsApp group in one tap.
+          </p>
+          <ul className="cl-points">
+            <li><b>Photo or PDF, any lab</b><span>Works with Lal PathLabs, Thyrocare, 1mg or local clinic reports.</span></li>
+            <li><b>Ask by voice</b><span>Tap the mic and ask in Hinglish, Hindi or English—no typing needed.</span></li>
+            <li><b>1-tap family sharing</b><span>Forward a neat summary directly to parents or siblings on WhatsApp.</span></li>
+          </ul>
+          {WHATSAPP_HREF ? (
+            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="cl-btn cl-btn-mint cl-btn-lg">Chat on WhatsApp</a>
+          ) : (
+            <Link href="/chat" className="cl-btn cl-btn-mint cl-btn-lg">Try ClarioAI on web</Link>
+          )}
+        </div>
+      </section>
+
       {/* Web app / family library */}
       <section className="cl-section cl-wrap">
         <div className="cl-head">
           <h2>Every report, one place for the family.</h2>
-          <p>Keep each person&apos;s reports in their own profile in the web app, and find any of them in seconds.</p>
+          <p>Analyze reports for yourself, parents or kids, and keep every explanation easy to revisit.</p>
         </div>
         <LiveDemo />
       </section>
@@ -165,20 +170,19 @@ export default function HomePage() {
       <section id="coming-soon" className="cl-section cl-wrap cl-split cl-soon">
         <div>
           <span className="cl-badge">Coming soon</span>
-          <h2>Scans explained too.</h2>
+          <h2>Biomarker trends &amp; scan reports.</h2>
           <p className="cl-sub">
-            Soon you&apos;ll be able to add MRI, CT and other scan reports and get an easy
-            explanation of what they say, in your language. It is planned, not live yet, and it
-            will never replace your radiologist or doctor.
+            Next up: automatic trend charts across months (sugar, thyroid, haemoglobin, Vitamin D),
+            written MRI/CT/ultrasound report explainers, and a dedicated WhatsApp number.
           </p>
           <ul className="cl-chips cl-chips-row">
-            {["MRI", "CT scan", "X-ray", "Ultrasound"].map((s) => <li key={s}>{s}</li>)}
+            {["Trend graphs", "MRI & CT reports", "Ultrasound", "WhatsApp bot"].map((s) => <li key={s}>{s}</li>)}
           </ul>
         </div>
         <div className="cl-scan" aria-hidden="true">
           <div className="cl-scan-ring r1" /><div className="cl-scan-ring r2" /><div className="cl-scan-ring r3" />
           <div className="cl-scan-line" />
-          <span className="cl-scan-tag">Coming soon</span>
+          <span className="cl-scan-tag">Roadmap</span>
         </div>
       </section>
 
@@ -188,10 +192,8 @@ export default function HomePage() {
           <div>
             <h2>Built to explain, never to diagnose.</h2>
             <p>
-              ClarioAI is a health literacy tool, not a medical service. It is being designed
-              around authenticated access, patient-level ownership and private document storage.
-              The production storage and access workflow is still under development, so this
-              preview should not be used for real medical records.
+              ClarioAI is a health literacy tool built to help patients ask better questions and understand
+              what their lab numbers mean—never to replace a qualified doctor or give medical diagnoses.
             </p>
           </div>
           <div className="cl-promises">
@@ -208,10 +210,10 @@ export default function HomePage() {
 
       <section className="cl-final cl-wrap">
         <h2>Your next report doesn&apos;t have to be confusing.</h2>
-        <p>Send it on WhatsApp, or open the web app.</p>
+        <p>Upload a photo or PDF now—completely free, no signup required to try.</p>
         <div className="cl-cta-row cl-center">
-          <a href={WHATSAPP} className="cl-btn cl-btn-mint cl-btn-lg">Chat on WhatsApp</a>
-          <Link href="/signup" className="cl-btn cl-btn-ghost cl-btn-lg">Use the web app</Link>
+          <Link href="/chat" className="cl-btn cl-btn-mint cl-btn-lg">Explain a report free</Link>
+          <Link href="/upload" className="cl-btn cl-btn-ghost cl-btn-lg">Structured analyzer</Link>
         </div>
       </section>
 
@@ -223,10 +225,10 @@ export default function HomePage() {
               <span className="cl-brand-text">Clario<span>AI</span></span>
             </Link>
             <nav aria-label="Footer navigation">
-              <a href="#whatsapp">WhatsApp</a>
-              <a href="#how-it-works">How it works</a>
-              <a href="#languages">Languages</a>
-              <Link href="/dashboard">Web app</Link>
+              <Link href="/chat">AI Chat</Link>
+              <Link href="/upload">Analyze report</Link>
+              <Link href="/documents">Saved reports</Link>
+              <Link href="/dashboard">Overview</Link>
               <Link href="/login">Sign in</Link>
             </nav>
           </div>
