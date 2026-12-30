@@ -268,12 +268,14 @@ export function ChatWorkspace() {
     });
   }, [messages, busy, activeId]);
 
-  // Auto-grow textarea
+  // Auto-grow textarea without showing a scrollbar until max height
   useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 180) + "px";
+    const nextH = Math.min(el.scrollHeight, 160);
+    el.style.height = `${nextH}px`;
+    el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
   }, [input]);
 
   // Auto-scroll smoothly when messages stream
@@ -743,8 +745,16 @@ export function ChatWorkspace() {
               {I.sidebar}
             </button>
             <div className="cg-title-wrap">
-              <strong>ClarioAI</strong>
-              <span className="cg-model-tag">Health Explainer</span>
+              {!sidebarOpen && (
+                <span className="cg-top-brand">
+                  <span className="cg-top-brand-mark">{I.logo}</span>
+                  <strong>Clario<span>AI</span></strong>
+                </span>
+              )}
+              <span className="cg-model-tag">
+                <i className="cg-dot" aria-hidden="true" />
+                Lab Report Assistant
+              </span>
             </div>
           </div>
 
@@ -791,47 +801,79 @@ export function ChatWorkspace() {
         )}
 
         {empty ? (
-          <div className="cg-center-stage">
-            <div className="cg-hero">
-              <span className="cg-hero-mark">{I.logo}</span>
-              <h1>
-                {userName ? `Hi ${userName}, what report can I explain?` : "What report can I explain today?"}
-              </h1>
-              <p>
-                Drop a blood test PDF or phone photo, or speak your question—chat freely in{" "}
-                <b>{language === "auto" ? "Hinglish, Hindi or English" : LANGS.find((l) => l.id === language)?.label}</b>{" "}
-                and switch anytime mid-chat.
-              </p>
+          <div className="cg-empty-shell">
+            <div className="cg-center-stage">
+              <div className="cg-center-inner">
+                <div className="cg-hero">
+                  <span className="cg-hero-pill">
+                    {I.logo}
+                    <span>Private · Plain language · Never diagnoses</span>
+                  </span>
+                  <h1>
+                    {userName ? `Hi ${userName}, what report can I explain?` : "What report can I explain today?"}
+                  </h1>
+                  <p>
+                    Upload a blood test PDF or photo, or tap the mic—chat in{" "}
+                    <b>{language === "auto" ? "Hinglish, Hindi or English" : LANGS.find((l) => l.id === language)?.label}</b>{" "}
+                    and switch anytime.
+                  </p>
+                </div>
+
+                {composer}
+
+                <div className="cg-quick-grid">
+                  <button
+                    type="button"
+                    className="cg-qcard primary"
+                    onClick={() =>
+                      void send(
+                        `Please explain this sample lab report simply:\n\n${SAMPLE_REPORT_TEXT}`,
+                        "Explain sample blood report (CBC + Sugar + Lipids + Vitamin D)",
+                      )
+                    }
+                  >
+                    <span className="cg-qico">{I.spark}</span>
+                    <span>
+                      <strong>Try sample blood report</strong>
+                      <small>See a live breakdown of CBC, sugar &amp; Vitamin D</small>
+                    </span>
+                  </button>
+                  <button type="button" className="cg-qcard" onClick={() => fileRef.current?.click()}>
+                    <span className="cg-qico">{I.doc}</span>
+                    <span>
+                      <strong>Upload your PDF or photo</strong>
+                      <small>Works with any Indian lab report</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cg-qcard"
+                    onClick={() => void send("What does low haemoglobin (10.8 g/dL) mean?")}
+                  >
+                    <span className="cg-qico">{I.chat}</span>
+                    <span>
+                      <strong>Low haemoglobin (10.8)</strong>
+                      <small>Understand common causes &amp; next steps</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cg-qcard"
+                    onClick={() => void send("My fasting blood sugar is 118 mg/dL. What should I ask my doctor?")}
+                  >
+                    <span className="cg-qico">{I.folder}</span>
+                    <span>
+                      <strong>Fasting sugar 118 mg/dL</strong>
+                      <small>Get smart questions for your doctor visit</small>
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {composer}
-
-            <div className="cg-quick-row">
-              <button
-                type="button"
-                className="cg-quick primary"
-                onClick={() =>
-                  void send(
-                    `Please explain this sample lab report simply:\n\n${SAMPLE_REPORT_TEXT}`,
-                    "Explain sample blood report (CBC + Sugar + Lipids + Vitamin D)",
-                  )
-                }
-              >
-                {I.spark} Try sample blood report
-              </button>
-              <button type="button" className="cg-quick" onClick={() => fileRef.current?.click()}>
-                {I.doc} Upload PDF or photo
-              </button>
-              <button type="button" className="cg-quick" onClick={() => void send("What does low haemoglobin (10.8 g/dL) mean?")}>
-                Low haemoglobin meaning
-              </button>
-              <button type="button" className="cg-quick" onClick={() => void send("My fasting blood sugar is 118 mg/dL. What should I ask my doctor?")}>
-                Fasting sugar 118
-              </button>
-            </div>
-            <p className="cg-foot" style={{ marginTop: 18 }}>
-              ClarioAI explains lab reports in plain language and never diagnoses. For emergencies call 112.
-            </p>
+            <footer className="cg-empty-foot">
+              ClarioAI explains lab reports in plain language and never diagnoses. For medical emergencies call 112.
+            </footer>
           </div>
         ) : (
           <>
