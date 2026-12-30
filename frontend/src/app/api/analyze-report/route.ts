@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanModelOutput, getGroqConfig } from "@/lib/groq-ai";
+import { applyMedicalGuardrails } from "@/lib/medical-guardrails";
 import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
 import type { AnalyzedReport, AnalyzedResultItem, ReportLanguage } from "@/lib/report-store";
 
@@ -27,9 +28,9 @@ function clientIp(req: Request): string {
 }
 
 const LANG_INSTRUCTION: Record<ReportLanguage, string> = {
-  hinglish: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in natural everyday Hinglish (Hindi written in Roman letters mixed with common English medical terms).",
-  english: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in clear, simple everyday English.",
-  hindi: "Write all explanations, summary, urgencyNote, doctorQuestions, and whatsappSummary in simple Hindi (Devanagari script) keeping common medical test names clear.",
+  hinglish: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY single item's explanation, EVERY doctorQuestion, and whatsappSummary—in natural everyday Hinglish (Hindi written in Roman letters mixed with common English medical terms). Never leave item explanations or doctor questions in pure English.",
+  english: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary—in clear, simple everyday English.",
+  hindi: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary—in simple Hindi (Devanagari script) keeping common medical test names clear.",
 };
 
 function structuredPrompt(language: ReportLanguage): string {
@@ -62,10 +63,13 @@ Analyze the provided lab report (extracted PDF text or photo) and return ONLY a 
 
 RULES:
 - ${LANG_INSTRUCTION[language]}
-- NEVER diagnose a disease and NEVER tell the user to start/stop/change medicines.
-- ONLY extract numbers actually visible in the report. NEVER invent or guess values.
-- Put abnormal values ("high" or "low") FIRST in the results array, followed by key normal values (up to 16 total results).
-- Set "redFlag": true ONLY for potentially critical/dangerous values (e.g. Hb < 7 g/dL, platelets < 50,000, very high potassium > 6.0, blood sugar > 400 or < 55, etc.).
+- Understand Indian lab report formats (Dr. Lal PathLabs, Thyrocare, Metropolis, Redcliffe, hospital pathology, microbiology/culture, Widal titres, and written USG/X-ray/CT/MRI radiology reports) and Indian units (e.g. platelets in lakh/cumm or /µL, SGOT/SGPT, HbA1c, Dengue NS1).
+- For written radiology/ultrasound reports (where there are no lab numbers), extract each key organ/impression finding as an item in "results" (testName = organ/finding e.g. "Liver", value = short finding e.g. "Grade II fatty liver (15.8 cm)", flag = "high" if notable finding or "normal" if unremarkable, explanation = calm plain-language translation of the medical jargon).
+- For microbiology/antibiotic sensitivity reports, extract organism, colony count, and key culture findings—NEVER tell the user to take any antibiotic themselves (explain the doctor uses the sensitivity list to choose safe treatment).
+- NEVER diagnose a disease definitively (avoid words like "confirm hota hai" / "confirms disease" / "aapko diabetes hai") and NEVER tell the user to start/stop/change medicines or dosages. Always phrase findings as "ishara kar sakta hai" / "may point toward" / "only a doctor can confirm".
+- ONLY extract values/findings actually visible in the report. NEVER invent or guess numbers.
+- Put abnormal/notable findings ("high" or "low") FIRST in the results array, followed by key normal values (up to 16 total results).
+- Set "redFlag": true and "urgency": "urgent" for potentially critical values (e.g. Hb < 7 g/dL, platelets < 50,000/µL or < 0.5 lakh, Dengue positive with platelets < 1 lakh, potassium > 6.0, blood sugar > 400 or < 55, creatinine > 4.0, total bilirubin > 10, positive troponin).
 - Do NOT include patient names, phone numbers, addresses, or lab IDs anywhere in the JSON.
 - Output strict JSON only, with no markdown code fences or extra text.`;
 }
@@ -164,25 +168,41 @@ export async function POST(req: Request) {
     }
   }
 
-  const upstream = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${cfg.apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      max_completion_tokens: 2000,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: structuredPrompt(language) },
-        { role: "user", content: userContent },
-      ],
-    }),
-  }).catch(() => null);
+  async function callGroqAnalysis(targetModel: string, useJsonMode: boolean) {
+    return fetch(`${GROQ_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: targetModel,
+        temperature: 0.2,
+        max_completion_tokens: 3000,
+        ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
+        messages: [
+          { role: "system", content: structuredPrompt(language) },
+          { role: "user", content: userContent },
+        ],
+      }),
+    }).catch(() => null);
+  }
+
+  let upstream = await callGroqAnalysis(model, true);
+
+  // If strict json_object validation fails (400) or rate-limited (429), retry cleanly
+  if (upstream && (upstream.status === 400 || upstream.status === 429)) {
+    const fallbackModel =
+      upstream.status === 429 && fileKind !== "IMG" ? "openai/gpt-oss-20b" : model;
+    if (upstream.status === 429) {
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    upstream = await callGroqAnalysis(fallbackModel, upstream.status === 429);
+  }
 
   if (!upstream || !upstream.ok) {
+    const errSnippet = upstream ? await upstream.text().catch(() => "") : "";
+    console.error("[ClarioAI analyze-report upstream error]", upstream?.status, errSnippet.slice(0, 240));
     return NextResponse.json({ error: "Could not analyze the report right now. Please try again." }, { status: 502 });
   }
 
@@ -207,14 +227,20 @@ export async function POST(req: Request) {
   const rawResults = Array.isArray(parsed.results) ? parsed.results : [];
   const results: AnalyzedResultItem[] = rawResults
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    .map((item) => ({
-      testName: String(item.testName ?? item.test_name ?? "Test").trim(),
-      value: String(item.value ?? "").trim(),
-      unit: String(item.unit ?? "").trim(),
-      referenceRange: String(item.referenceRange ?? item.reference_range ?? "").trim(),
-      flag: normalizeFlag(item.flag),
-      explanation: String(item.explanation ?? "").trim(),
-    }))
+    .map((item) => {
+      const value = String(item.value ?? "").trim();
+      const rawUnit = String(item.unit ?? "").trim();
+      // Avoid duplicate units like "4.6 mg/dL mg/dL" when value already includes the unit
+      const unit = rawUnit && value.toLowerCase().includes(rawUnit.toLowerCase()) ? "" : rawUnit;
+      return {
+        testName: String(item.testName ?? item.test_name ?? "Test").trim(),
+        value,
+        unit,
+        referenceRange: String(item.referenceRange ?? item.reference_range ?? "").trim(),
+        flag: normalizeFlag(item.flag),
+        explanation: String(item.explanation ?? "").trim(),
+      };
+    })
     .filter((r) => r.testName && r.value);
 
   // Ensure abnormal values are always shown first
@@ -244,5 +270,6 @@ export async function POST(req: Request) {
     whatsappSummary: String(parsed.whatsappSummary ?? parsed.summary ?? "").trim(),
   };
 
-  return NextResponse.json(report);
+  const { report: safeReport } = applyMedicalGuardrails(report);
+  return NextResponse.json(safeReport);
 }

@@ -549,37 +549,7 @@ export function ChatWorkspace() {
           </div>
         )}
 
-        <textarea
-          ref={areaRef}
-          rows={1}
-          value={input}
-          placeholder={
-            recording
-              ? "Listening… tap the mic again when done"
-              : transcribing
-                ? "Converting your voice to text…"
-                : attachments.length
-                  ? "Ask about this report, or press Enter to explain"
-                  : "Upload a lab report or ask anything in Hinglish, Hindi or English…"
-          }
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          onPaste={(e) => {
-            if (e.clipboardData.files.length) {
-              e.preventDefault();
-              void addFiles(e.clipboardData.files);
-            }
-          }}
-          aria-label="Message ClarioAI"
-          maxLength={4000}
-        />
-
-        <div className="cg-toolbar">
+        <div className="cg-input-row">
           <div className="cg-tools-left">
             <input
               ref={fileRef}
@@ -594,11 +564,12 @@ export function ChatWorkspace() {
             />
             <button
               type="button"
-              className="cg-tool-pill"
+              className="cg-tool-btn"
               onClick={() => fileRef.current?.click()}
-              title="Attach a lab report PDF or photo"
+              aria-label="Upload a lab report PDF or photo"
+              title="Upload report (PDF or photo)"
             >
-              {I.clip} <span>Upload report</span>
+              {I.clip}
             </button>
             <button
               type="button"
@@ -611,6 +582,36 @@ export function ChatWorkspace() {
               {I.mic}
             </button>
           </div>
+
+          <textarea
+            ref={areaRef}
+            rows={1}
+            value={input}
+            placeholder={
+              recording
+                ? "Listening… tap the mic again when done"
+                : transcribing
+                  ? "Converting your voice to text…"
+                  : attachments.length
+                    ? "Ask about this report, or press Enter…"
+                    : "Upload a lab report or ask anything…"
+            }
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            onPaste={(e) => {
+              if (e.clipboardData.files.length) {
+                e.preventDefault();
+                void addFiles(e.clipboardData.files);
+              }
+            }}
+            aria-label="Message ClarioAI"
+            maxLength={4000}
+          />
 
           <div className="cg-tools-right">
             {busy ? (
