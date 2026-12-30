@@ -6,6 +6,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { SpeakButton } from "@/components/speak-button";
+import {
+  readLocalThreads,
+  removeChatThread,
+  syncChatThreads,
+  upsertChatThread,
+  writeLocalThreads,
+} from "@/lib/cloud-vault";
 import { buildWhatsAppShareUrl, SAMPLE_REPORT_TEXT } from "@/lib/report-store";
 
 type Lang = "auto" | "hinglish" | "english" | "hindi";
@@ -21,7 +29,6 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: "hindi", label: "हिंदी" },
 ];
 
-const THREADS_KEY = "clarioai_chat_threads_v2";
 const MAX_THREADS = 25;
 const MAX_FILES = 3;
 const MAX_PDF_BYTES = 3 * 1024 * 1024;
@@ -189,15 +196,10 @@ export function ChatWorkspace() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const dragDepth = useRef(0);
 
-  // Load auth info + saved threads + ?prompt=
+  // Load auth info + local/cloud synced threads + ?prompt=
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(THREADS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Thread[];
-        if (Array.isArray(parsed)) setThreads(parsed);
-      }
-    } catch { /* ignore */ }
+    let active = true;
+    setThreads(readLocalThreads());
 
     const p = new URLSearchParams(window.location.search).get("prompt");
     if (p) {
@@ -207,66 +209,51 @@ export function ChatWorkspace() {
 
     if (isSupabaseConfigured()) {
       createClient().auth.getUser().then(({ data }) => {
+        if (!active) return;
         if (data.user) {
           setSignedIn(true);
           const full = (data.user.user_metadata?.full_name as string | undefined) || "";
           const first = full.split(/\s+/)[0] || "";
           setUserName(first);
           setUserLabel(full || data.user.email || data.user.phone || "Account");
+          syncChatThreads().then((res) => {
+            if (active && res.threads.length > 0) setThreads(res.threads);
+          });
         }
       }).catch(() => {});
     }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Persist threads safely (strip large base64 data)
   function persistThreads(nextThreads: Thread[]) {
     setThreads(nextThreads);
-    try {
-      const compact = nextThreads.slice(0, MAX_THREADS).map((t) => ({
-        ...t,
-        messages: t.messages.slice(-24).map((m) => ({
-          id: m.id,
-          role: m.role,
-          text: m.text,
-          displayText: m.displayText,
-          files: m.files?.map(({ id, name, mime, bytes }) => ({ id, name, mime, bytes, data: "" })),
-        })),
-      }));
-      window.localStorage.setItem(THREADS_KEY, JSON.stringify(compact));
-    } catch { /* ignore quota errors */ }
+    writeLocalThreads(nextThreads);
   }
 
-  // Sync active thread into list once streaming finishes
+  // Sync active thread to local + Supabase cloud once streaming finishes
   useEffect(() => {
     if (busy || messages.length === 0) return;
     const tid = activeId ?? uid();
     if (!activeId) setActiveId(tid);
     const firstUser = messages.find((m) => m.role === "user");
-    const title = firstUser ? titleFromMessage(firstUser.text, firstUser.files) : "New chat";
+    const fallbackTitle = firstUser ? titleFromMessage(firstUser.text, firstUser.files) : "New chat";
+    const existingLocal = readLocalThreads().find((t) => t.id === tid);
+    const updated: Thread = {
+      id: tid,
+      title: existingLocal?.title || fallbackTitle,
+      updatedAt: Date.now(),
+      messages,
+    };
     setThreads((prev) => {
-      const existing = prev.find((t) => t.id === tid);
-      const updated: Thread = {
-        id: tid,
-        title: existing?.title || title,
-        updatedAt: Date.now(),
-        messages,
-      };
       const next = [updated, ...prev.filter((t) => t.id !== tid)].slice(0, MAX_THREADS);
-      try {
-        const compact = next.map((t) => ({
-          ...t,
-          messages: t.messages.slice(-24).map((m) => ({
-            id: m.id,
-            role: m.role,
-            text: m.text,
-            files: m.files?.map(({ id, name, mime, bytes }) => ({ id, name, mime, bytes, data: "" })),
-          })),
-        }));
-        window.localStorage.setItem(THREADS_KEY, JSON.stringify(compact));
-      } catch { /* ignore */ }
+      writeLocalThreads(next);
       return next;
     });
-  }, [messages, busy, activeId]);
+    void upsertChatThread(updated, language);
+  }, [messages, busy, activeId, language]);
 
   // Auto-grow textarea without showing a scrollbar until max height
   useEffect(() => {
@@ -497,6 +484,7 @@ export function ChatWorkspace() {
     e.stopPropagation();
     const next = threads.filter((t) => t.id !== id);
     persistThreads(next);
+    void removeChatThread(id);
     if (activeId === id) startNewChat();
   }
 
@@ -706,9 +694,10 @@ export function ChatWorkspace() {
 
         <div className="cg-side-foot">
           <nav className="cg-side-links" aria-label="Workspace links">
-            <Link href="/upload">{I.folder} Structured analyzer</Link>
+            <Link href="/upload">{I.folder} Report &amp; medicine analyzer</Link>
             <Link href="/documents">{I.doc} Saved reports</Link>
-            <Link href="/dashboard">{I.grid} Overview</Link>
+            <Link href="/dashboard">{I.grid} Overview &amp; trends</Link>
+            <Link href="/privacy">{I.spark} Privacy &amp; data</Link>
           </nav>
 
           <div className="cg-account">
@@ -912,6 +901,7 @@ export function ChatWorkspace() {
                         )}
                         {m.text && !streaming && (
                           <div className="cg-actions">
+                            <SpeakButton text={m.text} language={language} />
                             <button type="button" onClick={() => void copy(m)}>
                               {I.copy} {copied === m.id ? "Copied" : "Copy"}
                             </button>

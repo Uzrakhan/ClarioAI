@@ -1,14 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { DoctorBriefButton } from "@/components/doctor-brief-button";
 import { Icon } from "@/components/icon";
+import { SpeakButton } from "@/components/speak-button";
 import { PageHeading } from "@/components/ui";
+import { fetchPatients, persistReport, type CloudPatient } from "@/lib/cloud-vault";
 import {
   buildWhatsAppShareUrl,
+  SAMPLE_PRESCRIPTION_TEXT,
   SAMPLE_REPORT_TEXT,
-  saveAnalyzedReport,
   type AnalyzedReport,
   type ReportLanguage,
 } from "@/lib/report-store";
@@ -19,7 +22,7 @@ const LANGS: { id: ReportLanguage; label: string }[] = [
   { id: "english", label: "English" },
   { id: "hindi", label: "हिंदी" },
 ];
-const FAMILY_LABELS = ["Self", "Mother", "Father", "Spouse", "Child", "Family member"];
+const QUICK_LABELS = ["Self", "Mother", "Father", "Spouse", "Child", "Family member"];
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -49,14 +52,48 @@ async function compressImageToBase64(file: File): Promise<{ mime: string; data: 
 }
 
 export default function UploadPage() {
+  const [mode, setMode] = useState<"lab" | "medicine">("lab");
   const [file, setFile] = useState<File | null>(null);
   const [language, setLanguage] = useState<ReportLanguage>("hinglish");
-  const [patientLabel, setPatientLabel] = useState("Self");
+  const [patients, setPatients] = useState<CloudPatient[]>([]);
+  const [selectedTarget, setSelectedTarget] = useState("label:Self");
   const [report, setReport] = useState<AnalyzedReport | null>(null);
+  const [syncedToCloud, setSyncedToCloud] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramId = params.get("patientId");
+    const paramName = params.get("patientName");
+
+    fetchPatients()
+      .then((list) => {
+        setPatients(list);
+        if (paramId && list.some((p) => p.id === paramId)) {
+          setSelectedTarget(`patient:${paramId}`);
+        } else if (paramName) {
+          setSelectedTarget(`label:${paramName}`);
+        } else if (list.length > 0) {
+          setSelectedTarget(`patient:${list[0].id}`);
+        }
+      })
+      .catch(() => {
+        if (paramName) setSelectedTarget(`label:${paramName}`);
+      });
+  }, []);
+
+  function resolveTarget(): { patientId: string | null; patientLabel: string } {
+    if (selectedTarget.startsWith("patient:")) {
+      const pid = selectedTarget.slice("patient:".length);
+      const found = patients.find((p) => p.id === pid);
+      if (found) return { patientId: found.id, patientLabel: found.display_name };
+    }
+    const label = selectedTarget.startsWith("label:") ? selectedTarget.slice("label:".length) : "Self";
+    return { patientId: null, patientLabel: label || "Self" };
+  }
 
   function chooseFile(candidate?: File) {
     if (!candidate || busy) return;
@@ -80,20 +117,25 @@ export default function UploadPage() {
     setBusy(true);
     setError("");
     setReport(null);
+    setSyncedToCloud(false);
+
+    const { patientId, patientLabel } = resolveTarget();
 
     try {
       let payload: Record<string, unknown>;
       if (useSample) {
         payload = {
+          mode,
           language,
           patientLabel,
-          fileName: "sample-cbc-sugar-vitamins.pdf",
-          sampleText: SAMPLE_REPORT_TEXT,
+          fileName: mode === "medicine" ? "sample-prescription.pdf" : "sample-cbc-sugar-vitamins.pdf",
+          sampleText: mode === "medicine" ? SAMPLE_PRESCRIPTION_TEXT : SAMPLE_REPORT_TEXT,
         };
       } else if (file) {
         const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
         if (isPdf) {
           payload = {
+            mode,
             language,
             patientLabel,
             fileName: file.name,
@@ -103,9 +145,10 @@ export default function UploadPage() {
         } else {
           const compressed = await compressImageToBase64(file);
           payload = {
+            mode,
             language,
             patientLabel,
-            fileName: file.name || "report-photo.jpg",
+            fileName: file.name || (mode === "medicine" ? "medicine-photo.jpg" : "report-photo.jpg"),
             mime: compressed.mime,
             data: compressed.data,
           };
@@ -126,8 +169,14 @@ export default function UploadPage() {
         return;
       }
 
-      saveAnalyzedReport(data);
-      setReport(data);
+      const enriched: AnalyzedReport = {
+        ...data,
+        patientId,
+        patientLabel,
+      };
+      const saved = await persistReport(enriched);
+      setSyncedToCloud(saved.syncedToCloud);
+      setReport(enriched);
     } catch {
       setError("Could not reach the analysis service. Check your internet connection and try again.");
     } finally {
@@ -140,14 +189,38 @@ export default function UploadPage() {
   return (
     <AppShell>
       <PageHeading
-        eyebrow="Structured report analyzer"
-        title="Analyze a lab report"
-        description="Upload a PDF or phone photo to pull out every value, highlight what needs attention, and get questions for your doctor."
+        eyebrow="Structured analyzer"
+        title={mode === "medicine" ? "Explain a medicine strip or prescription" : "Analyze a lab report"}
+        description={
+          mode === "medicine"
+            ? "Snap a photo of a medicine strip or printed prescription to understand each salt and general purpose in plain words."
+            : "Upload a PDF or phone photo to pull out every value, highlight what needs attention, and get questions for your doctor."
+        }
         action={<Link href="/documents" className="button button-secondary">View saved reports</Link>}
       />
 
       <div style={{ maxWidth: 900, margin: "0 auto", display: "grid", gap: 18 }}>
         <section className="ds-card">
+          <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }} role="tablist" aria-label="Document type">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "lab"}
+              onClick={() => { setMode("lab"); setReport(null); setError(""); }}
+              className={mode === "lab" ? "button button-primary" : "button button-secondary"}
+            >
+              Lab report (PDF / photo)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "medicine"}
+              onClick={() => { setMode("medicine"); setReport(null); setError(""); }}
+              className={mode === "medicine" ? "button button-primary" : "button button-secondary"}
+            >
+              Medicine strip / prescription
+            </button>
+          </div>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 14, marginBottom: 16 }}>
             <div>
               <label style={{ display: "block", fontSize: 12.5, fontWeight: 650, color: "#4d5c53", marginBottom: 6 }}>
@@ -185,11 +258,26 @@ export default function UploadPage() {
               <select
                 id="family-member"
                 className="select"
-                value={patientLabel}
-                onChange={(e) => setPatientLabel(e.target.value)}
-                style={{ minWidth: 160, height: 36, borderRadius: 10 }}
+                value={selectedTarget}
+                onChange={(e) => setSelectedTarget(e.target.value)}
+                style={{ minWidth: 190, height: 36, borderRadius: 10 }}
               >
-                {FAMILY_LABELS.map((label) => <option key={label} value={label}>{label}</option>)}
+                {patients.length > 0 && (
+                  <optgroup label="Your saved family profiles">
+                    {patients.map((p) => (
+                      <option key={p.id} value={`patient:${p.id}`}>
+                        {p.display_name} ({p.relationship})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Quick labels">
+                  {QUICK_LABELS.map((label) => (
+                    <option key={label} value={`label:${label}`}>
+                      {label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
           </div>
@@ -201,8 +289,12 @@ export default function UploadPage() {
             onDrop={(event) => { event.preventDefault(); setDragging(false); chooseFile(event.dataTransfer.files[0]); }}
           >
             <span className="drop-icon"><Icon name="upload" size={20} /></span>
-            <p className="drop-title">Drop a lab report PDF or photo here</p>
-            <p className="drop-copy">PDF, JPG, PNG or WebP · photos are automatically optimized</p>
+            <p className="drop-title">
+              {mode === "medicine"
+                ? "Drop a medicine strip photo or printed prescription here"
+                : "Drop a lab report PDF or photo here"}
+            </p>
+            <p className="drop-copy">PDF, JPG, PNG or WebP · personal phone/ID info in PDFs is auto-redacted</p>
             <button className="button button-secondary" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
               Choose file
             </button>
@@ -239,7 +331,7 @@ export default function UploadPage() {
               disabled={busy}
               onClick={() => void runAnalysis(true)}
             >
-              Try with sample blood report
+              {mode === "medicine" ? "Try with sample prescription" : "Try with sample blood report"}
             </button>
             <button
               type="button"
@@ -247,7 +339,7 @@ export default function UploadPage() {
               disabled={!file || busy}
               onClick={() => void runAnalysis(false)}
             >
-              {busy ? "Reading report…" : "Analyze report"} <Icon name="arrow" size={14} />
+              {busy ? "Reading…" : mode === "medicine" ? "Explain medicines" : "Analyze report"} <Icon name="arrow" size={14} />
             </button>
           </div>
 
@@ -270,10 +362,13 @@ export default function UploadPage() {
               <div className="ds-card-head">
                 <div>
                   <h2>{report.reportTitle}</h2>
-                  <p>{report.patientLabel} · {report.fileName} · {report.results.length} values extracted</p>
+                  <p>
+                    {report.patientLabel} · {report.fileName} · {report.results.length} values extracted ·{" "}
+                    {syncedToCloud ? "Synced to cloud vault" : "Saved on this device"}
+                  </p>
                 </div>
                 <span className={`ds-tag ${flaggedCount > 0 ? "amber" : ""}`}>
-                  {flaggedCount > 0 ? `${flaggedCount} need attention` : "Saved to reports"}
+                  {flaggedCount > 0 ? `${flaggedCount} need attention` : "All normal"}
                 </span>
               </div>
 
@@ -292,12 +387,18 @@ export default function UploadPage() {
                       <b>{item.testName}</b>
                       <span>{item.value}{item.unit ? ` ${item.unit}` : ""}</span>
                       {item.referenceRange && (
-                        <span style={{ fontSize: 12, color: "#76847b" }}>Normal: {item.referenceRange}</span>
+                        <span style={{ fontSize: 12, color: "#76847b" }}>
+                          {mode === "medicine" ? `Type: ${item.referenceRange}` : `Normal: ${item.referenceRange}`}
+                        </span>
                       )}
                       {item.flag === "high" || item.flag === "low" ? (
-                        <span className={`ds-pill ${item.flag}`}>{item.flag.toUpperCase()}</span>
+                        <span className={`ds-pill ${item.flag}`}>
+                          {mode === "medicine" ? "RX CAUTION" : item.flag.toUpperCase()}
+                        </span>
                       ) : item.flag === "normal" ? (
-                        <span className="ds-pill" style={{ background: "#e5f3ea", color: "#1b5e3a" }}>NORMAL</span>
+                        <span className="ds-pill" style={{ background: "#e5f3ea", color: "#1b5e3a" }}>
+                          {mode === "medicine" ? "ROUTINE" : "NORMAL"}
+                        </span>
                       ) : null}
                     </div>
                     {item.explanation && <p>{item.explanation}</p>}
@@ -315,6 +416,12 @@ export default function UploadPage() {
               )}
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20, paddingTop: 16, borderTop: "1px solid #e2e8df" }}>
+                <SpeakButton
+                  text={`${report.summary}. ${report.urgencyNote}`}
+                  language={report.language}
+                  className="button button-secondary"
+                />
+                <DoctorBriefButton report={report} variant="secondary" />
                 <a
                   href={buildWhatsAppShareUrl(report.whatsappSummary || report.summary)}
                   target="_blank"

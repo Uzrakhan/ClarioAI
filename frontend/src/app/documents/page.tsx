@@ -5,19 +5,31 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { PageHeading, SearchField } from "@/components/ui";
-import {
-  deleteSavedReport,
-  listSavedReports,
-  type AnalyzedReport,
-} from "@/lib/report-store";
+import { removeReport, syncAndListReports } from "@/lib/cloud-vault";
+import type { AnalyzedReport } from "@/lib/report-store";
 
 export default function DocumentsPage() {
   const [reports, setReports] = useState<AnalyzedReport[]>([]);
+  const [syncedToCloud, setSyncedToCloud] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [member, setMember] = useState("All people");
 
   useEffect(() => {
-    setReports(listSavedReports());
+    let active = true;
+    syncAndListReports()
+      .then((res) => {
+        if (active) {
+          setReports(res.reports);
+          setSyncedToCloud(res.syncedToCloud);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const people = useMemo(
@@ -36,8 +48,8 @@ export default function DocumentsPage() {
     });
   }, [reports, query, member]);
 
-  function onDelete(id: string) {
-    setReports(deleteSavedReport(id));
+  async function onDelete(id: string) {
+    setReports(await removeReport(id));
   }
 
   return (
@@ -45,7 +57,11 @@ export default function DocumentsPage() {
       <PageHeading
         eyebrow="Records"
         title="Saved reports"
-        description="Every report you analyze on this device is saved here so you can reopen or share it anytime."
+        description={
+          syncedToCloud
+            ? "Synced to your ClarioAI cloud vault across phone and laptop."
+            : "Saved on this browser. Sign in to sync reports across all your devices."
+        }
         action={
           <Link href="/upload" className="button button-primary">
             <Icon name="upload" size={15} /> Analyze a report
@@ -57,7 +73,11 @@ export default function DocumentsPage() {
         <div className="ds-card-head">
           <div>
             <h2>Your analyzed reports</h2>
-            <p>{filtered.length} of {reports.length} saved locally on your browser</p>
+            <p>
+              {loading
+                ? "Syncing reports…"
+                : `${filtered.length} of ${reports.length} reports · ${syncedToCloud ? "Cloud synced" : "Device storage"}`}
+            </p>
           </div>
           {reports.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -74,14 +94,18 @@ export default function DocumentsPage() {
           )}
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <p role="status" style={{ padding: "24px 20px", margin: 0, color: "#6b786f" }}>
+            Loading saved reports…
+          </p>
+        ) : filtered.length === 0 ? (
           <div style={{ textAlign: "center", padding: "36px 16px" }}>
             <p style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
               {reports.length === 0 ? "No saved reports yet" : "No reports match your search"}
             </p>
             <p style={{ margin: "0 0 18px", color: "#6b786f", fontSize: 14 }}>
               {reports.length === 0
-                ? "Upload a lab report PDF or phone photo—or try the sample report—to see it saved here."
+                ? "Upload a lab report PDF or phone photo—or try the sample report—to save it here."
                 : "Try another search word or switch the family filter."}
             </p>
             <Link href="/upload" className="button button-primary">
@@ -118,7 +142,7 @@ export default function DocumentsPage() {
                     <button
                       type="button"
                       className="button button-secondary"
-                      onClick={() => onDelete(r.id)}
+                      onClick={() => void onDelete(r.id)}
                       aria-label={`Delete ${r.reportTitle}`}
                     >
                       Delete

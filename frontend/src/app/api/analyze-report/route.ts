@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanModelOutput, getGroqConfig } from "@/lib/groq-ai";
 import { applyMedicalGuardrails } from "@/lib/medical-guardrails";
 import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
+import { redactMedicalPii } from "@/lib/pii-redact";
 import type { AnalyzedReport, AnalyzedResultItem, ReportLanguage } from "@/lib/report-store";
 
 export const runtime = "nodejs";
@@ -74,6 +75,43 @@ RULES:
 - Output strict JSON only, with no markdown code fences or extra text.`;
 }
 
+function medicinePrompt(language: ReportLanguage): string {
+  return `You are ClarioAI, an Indian health-literacy assistant helping patients understand medicine strips and printed prescriptions in plain language.
+Analyze the provided medicine strip photo or prescription text and return ONLY a valid JSON object matching this exact schema:
+
+{
+  "reportTitle": "Short descriptive title e.g. Medicine & Prescription Guide",
+  "summary": "2-3 short plain-language sentences summarizing what this set of medicines is generally used for and reminding the patient to follow their doctor's prescribed dose.",
+  "urgency": "routine" | "soon" | "urgent",
+  "urgencyNote": "One clear sentence reminding the user to confirm exact timing, duration, and interactions with their prescribing doctor or pharmacist.",
+  "redFlag": false,
+  "results": [
+    {
+      "testName": "Medicine brand name + active salt/composition (e.g. Pan-D — Pantoprazole + Domperidone)",
+      "value": "Strength or form if visible (e.g. 40 mg capsule)",
+      "unit": "",
+      "referenceRange": "General category (e.g. Acidity / Antibiotic / Fever & pain)",
+      "flag": "high" | "normal",
+      "explanation": "1-2 short plain sentences explaining what this medicine generally does, common timing/side effects to watch for, and if prescription-only antibiotic."
+    }
+  ],
+  "doctorQuestions": [
+    "Practical question 1 to confirm with the doctor or pharmacist",
+    "Practical question 2 about timing (before/after food) or duration",
+    "Practical question 3 about side effects or interactions"
+  ],
+  "whatsappSummary": "Short, clean WhatsApp-ready summary (using *single asterisks* for bold, simple bullets, max 900 chars) suitable for sharing with family."
+}
+
+RULES:
+- ${LANG_INSTRUCTION[language]}
+- Use "flag": "high" ONLY for prescription-only caution items (such as antibiotics that require completing the full prescribed course, steroids, blood thinners, or medicines needing special caution) and "flag": "normal" for routine supportive medicines.
+- NEVER tell the user to start, stop, or change any dose or take a medicine without a doctor's prescription.
+- ONLY list medicines actually visible in the photo or text. If handwritten text is illegible, say so honestly instead of guessing.
+- Do NOT include patient names, phone numbers, addresses, or clinic IDs anywhere in the JSON.
+- Output strict JSON only, with no markdown code fences or extra text.`;
+}
+
 function normalizeFlag(val: unknown): AnalyzedResultItem["flag"] {
   const s = String(val ?? "").toLowerCase().trim();
   if (s === "low" || s === "high" || s === "normal") return s;
@@ -97,6 +135,7 @@ export async function POST(req: Request) {
   }
 
   let body: {
+    mode?: string;
     language?: string;
     fileName?: string;
     mime?: string;
@@ -110,9 +149,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
+  const mode = body.mode === "medicine" ? "medicine" : "lab";
   const language: ReportLanguage =
     body.language === "english" || body.language === "hindi" ? body.language : "hinglish";
-  const fileName = (body.fileName || "lab-report.pdf").slice(0, 120);
+  const fileName = (body.fileName || (mode === "medicine" ? "prescription.jpg" : "lab-report.pdf")).slice(0, 120);
   const patientLabel = (body.patientLabel || "Self").slice(0, 60);
 
   let model = cfg.textModel;
@@ -120,12 +160,16 @@ export async function POST(req: Request) {
   let fileKind: "PDF" | "IMG" = "PDF";
 
   if (typeof body.sampleText === "string" && body.sampleText.trim().length > 20) {
-    userContent = `Analyze this lab report text:\n\n${body.sampleText.slice(0, 15_000)}`;
+    const cleanText = redactMedicalPii(body.sampleText.slice(0, 15_000));
+    userContent =
+      mode === "medicine"
+        ? `Explain these medicines from the prescription:\n\n${cleanText}`
+        : `Analyze this lab report text:\n\n${cleanText}`;
   } else {
     const mime = (body.mime ?? "").toLowerCase();
     const data = body.data ?? "";
     if (!OK_MIME.has(mime) || typeof data !== "string" || !data) {
-      return NextResponse.json({ error: "Please upload a PDF, JPG, PNG, or WebP report." }, { status: 400 });
+      return NextResponse.json({ error: "Please upload a PDF, JPG, PNG, or WebP file." }, { status: 400 });
     }
     if (data.length > MAX_B64_LENGTH) {
       return NextResponse.json({ error: "File is too large. Please keep it under 4.5 MB." }, { status: 413 });
@@ -145,7 +189,11 @@ export async function POST(req: Request) {
             { status: 422 },
           );
         }
-        userContent = `Analyze this PDF lab report (${extracted.totalPages} page(s)):\n\n${extracted.text}`;
+        const safeText = redactMedicalPii(extracted.text);
+        userContent =
+          mode === "medicine"
+            ? `Explain the medicines in this prescription PDF (${extracted.totalPages} page(s)):\n\n${safeText}`
+            : `Analyze this PDF lab report (${extracted.totalPages} page(s)):\n\n${safeText}`;
       } catch (err) {
         const code = err instanceof Error ? err.message : "";
         return NextResponse.json(
@@ -153,7 +201,7 @@ export async function POST(req: Request) {
             error:
               code === "ENCRYPTED_PDF"
                 ? "This PDF is password-protected. Please unlock it or upload photos of the pages."
-                : "Could not read this PDF. Try uploading a clear photo of the report instead.",
+                : "Could not read this PDF. Try uploading a clear photo instead.",
           },
           { status: 422 },
         );
@@ -162,11 +210,19 @@ export async function POST(req: Request) {
       fileKind = "IMG";
       model = cfg.visionModel;
       userContent = [
-        { type: "text", text: "Read every visible test value, unit, and reference range in this lab report photo and return the JSON." },
+        {
+          type: "text",
+          text:
+            mode === "medicine"
+              ? "Read the medicine names, active ingredients/composition, and strengths visible in this medicine strip or prescription photo and return the JSON."
+              : "Read every visible test value, unit, and reference range in this lab report photo and return the JSON.",
+        },
         { type: "image_url", image_url: { url: `data:${mime};base64,${data}` } },
       ];
     }
   }
+
+  const systemInstruction = mode === "medicine" ? medicinePrompt(language) : structuredPrompt(language);
 
   async function callGroqAnalysis(targetModel: string, useJsonMode: boolean) {
     return fetch(`${GROQ_BASE_URL}/chat/completions`, {
@@ -181,7 +237,7 @@ export async function POST(req: Request) {
         max_completion_tokens: 3000,
         ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
         messages: [
-          { role: "system", content: structuredPrompt(language) },
+          { role: "system", content: systemInstruction },
           { role: "user", content: userContent },
         ],
       }),

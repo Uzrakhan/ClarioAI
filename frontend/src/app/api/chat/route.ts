@@ -9,6 +9,7 @@ import {
   type ClarioMessage,
 } from "@/lib/groq-ai";
 import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
+import { redactMedicalPii } from "@/lib/pii-redact";
 
 /**
  * POST /api/chat -> streams plain UTF-8 text powered by Groq.
@@ -143,7 +144,7 @@ export async function POST(req: Request) {
             );
           }
           pdfSections.push(
-            `[Attached PDF: ${f.name || "report.pdf"} (${extracted.totalPages} page(s))]\n${extracted.text}`,
+            `[Attached PDF: ${f.name || "report.pdf"} (${extracted.totalPages} page(s))]\n${redactMedicalPii(extracted.text)}`,
           );
         } catch (err) {
           const code = err instanceof Error ? err.message : "";

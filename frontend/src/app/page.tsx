@@ -229,6 +229,7 @@ export default function HomePage() {
               <Link href="/upload">Analyze report</Link>
               <Link href="/documents">Saved reports</Link>
               <Link href="/dashboard">Overview</Link>
+              <Link href="/privacy">Privacy</Link>
               <Link href="/login">Sign in</Link>
             </nav>
           </div>

@@ -4,21 +4,31 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { DoctorBriefButton } from "@/components/doctor-brief-button";
+import { SpeakButton } from "@/components/speak-button";
 import { PageHeading } from "@/components/ui";
-import {
-  buildWhatsAppShareUrl,
-  deleteSavedReport,
-  getSavedReportById,
-  type AnalyzedReport,
-} from "@/lib/report-store";
+import { previousReadingsForReport } from "@/lib/biomarker-trends";
+import { fetchReportById, removeReport, syncAndListReports } from "@/lib/cloud-vault";
+import { buildWhatsAppShareUrl, type AnalyzedReport } from "@/lib/report-store";
 
 export default function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const [report, setReport] = useState<AnalyzedReport | null | undefined>(undefined);
+  const [allReports, setAllReports] = useState<AnalyzedReport[]>([]);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    setReport(getSavedReportById(id));
+    let active = true;
+    Promise.all([fetchReportById(id), syncAndListReports()]).then(([found, synced]) => {
+      if (active) {
+        setReport(found);
+        setAllReports(synced.reports);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   if (report === undefined) {
@@ -35,7 +45,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         <PageHeading
           eyebrow="Report not found"
           title="We couldn't find this report"
-          description="Saved reports are stored on the browser where you analyzed them."
+          description="Sign in if this report was saved to your cloud vault on another device."
           action={<Link href="/upload" className="button button-primary">Analyze a report</Link>}
         />
         <section className="ds-card" style={{ textAlign: "center", padding: 32 }}>
@@ -46,6 +56,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
   }
 
   const flagged = report.results.filter((r) => r.flag === "high" || r.flag === "low");
+  const prevMap = previousReadingsForReport(report, allReports);
 
   return (
     <AppShell>
@@ -55,6 +66,12 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         description={`${report.fileName} · ${report.results.length} values extracted`}
         action={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <SpeakButton
+              text={`${report.summary}. ${report.urgencyNote}`}
+              language={report.language}
+              className="button button-secondary"
+            />
+            <DoctorBriefButton report={report} previousMap={prevMap} variant="secondary" />
             <a
               href={buildWhatsAppShareUrl(report.whatsappSummary || report.summary)}
               target="_blank"
@@ -146,12 +163,14 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
               <button
                 type="button"
                 className="button button-secondary"
-                onClick={() => {
-                  deleteSavedReport(report.id);
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  await removeReport(report.id);
                   router.push("/documents");
                 }}
               >
-                Delete this report
+                {deleting ? "Deleting…" : "Delete this report"}
               </button>
             </div>
           </section>

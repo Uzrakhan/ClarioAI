@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
+import { BiomarkerTrendCharts } from "@/components/trend-charts";
 import { PageHeading } from "@/components/ui";
-import {
-  buildWhatsAppShareUrl,
-  listSavedReports,
-  type AnalyzedReport,
-} from "@/lib/report-store";
+import { fetchPatients, syncAndListReports, type CloudPatient } from "@/lib/cloud-vault";
+import { buildWhatsAppShareUrl, type AnalyzedReport } from "@/lib/report-store";
 
 const askPrompts = [
   "Explain my blood report in simple Hinglish",
@@ -17,15 +15,34 @@ const askPrompts = [
   "What should I ask my doctor?",
 ];
 
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+
 export default function DashboardPage() {
   const [reports, setReports] = useState<AnalyzedReport[]>([]);
+  const [patients, setPatients] = useState<CloudPatient[]>([]);
+  const [syncedToCloud, setSyncedToCloud] = useState(false);
 
   useEffect(() => {
-    setReports(listSavedReports());
+    let active = true;
+    syncAndListReports().then((res) => {
+      if (active) {
+        setReports(res.reports);
+        setSyncedToCloud(res.syncedToCloud);
+      }
+    });
+    fetchPatients()
+      .then((list) => {
+        if (active) setPatients(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const latest = reports[0] ?? null;
-  const peopleCount = new Set(reports.map((r) => r.patientLabel)).size;
+  const peopleCount = patients.length > 0 ? patients.length : new Set(reports.map((r) => r.patientLabel)).size;
   const totalFlagged = reports.reduce(
     (sum, r) => sum + r.results.filter((x) => x.flag === "high" || x.flag === "low").length,
     0,
@@ -33,16 +50,21 @@ export default function DashboardPage() {
   const latestAbnormal = latest?.results.filter((r) => r.flag === "high" || r.flag === "low") ?? [];
 
   const stats = [
-    { label: "Saved reports", value: reports.length, foot: "Analyzed on this device", icon: "file" as const },
-    { label: "Family members", value: peopleCount, foot: "Profiles with reports", icon: "users" as const },
+    {
+      label: "Saved reports",
+      value: reports.length,
+      foot: syncedToCloud ? "Synced to cloud vault" : "Saved on this device",
+      icon: "file" as const,
+    },
+    { label: "Family profiles", value: peopleCount, foot: "People in your vault", icon: "users" as const },
     { label: "Flagged values", value: totalFlagged, foot: "Outside normal range", icon: "clock" as const, warn: totalFlagged > 0 },
-    { label: "Languages", value: "3", foot: "Hinglish, हिंदी & English", icon: "check" as const },
+    { label: "Cloud sync", value: syncedToCloud ? "On" : "Local", foot: syncedToCloud ? "Phone & laptop synced" : "Sign in to sync", icon: "check" as const },
   ];
 
   const steps = [
+    { done: patients.length > 0, label: "Add a family profile", href: "/patients" },
     { done: reports.length > 0, label: "Analyze your first lab report", href: "/upload" },
-    { done: false, label: "Ask ClarioAI a follow-up question", href: "/chat" },
-    { done: false, label: "Create a free account to sync later", href: "/signup" },
+    { done: syncedToCloud, label: "Sync reports to your free cloud vault", href: "/login" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
 
@@ -51,7 +73,7 @@ export default function DashboardPage() {
       <PageHeading
         eyebrow="Overview"
         title="Welcome to ClarioAI"
-        description="Understand lab reports in Hinglish, Hindi or English and keep your family's summaries in one place."
+        description="Understand lab reports in Hinglish, Hindi or English and keep your family's summaries synced in one place."
         action={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Link className="button button-secondary" href="/chat">Ask ClarioAI</Link>
@@ -92,6 +114,8 @@ export default function DashboardPage() {
 
       <div className="ds-grid">
         <div className="ds-stack">
+          <BiomarkerTrendCharts reports={reports} />
+
           <section className="ds-card" aria-labelledby="insight-h">
             <div className="ds-card-head">
               <div>
@@ -148,7 +172,7 @@ export default function DashboardPage() {
 
           <section className="ds-card" aria-labelledby="recent-h">
             <div className="ds-card-head">
-              <div><h2 id="recent-h">Recent reports</h2><p>Saved from your report analyzer</p></div>
+              <div><h2 id="recent-h">Recent reports</h2><p>{syncedToCloud ? "Synced across your devices" : "Saved from your report analyzer"}</p></div>
               <Link href="/documents" className="ds-more">View all</Link>
             </div>
             {reports.length === 0 ? (
@@ -188,6 +212,30 @@ export default function DashboardPage() {
             </ul>
           </section>
 
+          <section className="ds-card" aria-labelledby="people-h">
+            <div className="ds-card-head">
+              <div><h2 id="people-h">Family profiles</h2><p>Synced to your account</p></div>
+              <Link href="/patients" className="ds-more">Manage</Link>
+            </div>
+            {patients.length === 0 ? (
+              <p style={{ margin: 0, padding: "12px 20px 18px", color: "#6b786f", fontSize: 13.5 }}>
+                No family profiles added yet.
+              </p>
+            ) : (
+              <ul className="ds-people">
+                {patients.slice(0, 4).map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/patients/${p.id}`}>
+                      <span className="ds-avatar" aria-hidden="true">{initials(p.display_name)}</span>
+                      <span><strong>{p.display_name}</strong><small>{p.relationship}</small></span>
+                      <span className="chev"><Icon name="chevron" size={16} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section className="ds-card ds-urgent" aria-labelledby="urgent-h">
             <h2 id="urgent-h">When to get help urgently</h2>
             <ul>
@@ -197,15 +245,6 @@ export default function DashboardPage() {
               <li>Heavy bleeding or a severe allergic reaction</li>
             </ul>
             <p>In India, call 112 or go to the nearest hospital. Don&apos;t wait for an AI reply.</p>
-          </section>
-
-          <section className="ds-card ds-soon" aria-labelledby="soon-h">
-            <span className="ds-tag">Coming soon</span>
-            <h2 id="soon-h">Direct WhatsApp bot &amp; trends</h2>
-            <p>
-              Soon you&apos;ll be able to forward reports straight on WhatsApp and track HbA1c, Vitamin D,
-              and thyroid trends over time across family profiles.
-            </p>
           </section>
         </div>
       </div>
