@@ -38,6 +38,7 @@
 .ds-top-right { display: flex; align-items: center; gap: 14px; }
 .ds-badge { padding: 5px 11px; border-radius: 99px; background: #fbf3e2; border: 1px solid #efdfb8; color: #8a6a1f; font-size: 12px; font-weight: 600; }
 .ds-content { max-width: 1280px; margin: 0 auto; padding: 36px 40px 72px; }
+.ds-content.flush { max-width: none; margin: 0; padding: 0; }
 .ds-tabs { display: none; }
 
 /* dashboard widgets */

@@ -27,10 +27,10 @@ export function getGroqConfig() {
 
 const LANGUAGE_RULE: Record<ClarioLang, string> = {
   hinglish:
-    "Reply in Hinglish: simple everyday Hindi written in the Roman alphabet, mixed naturally with common English medical words (like haemoglobin, sugar, cholesterol, doctor).",
-  english: "Reply in simple, clear, everyday English.",
+    'CRITICAL LANGUAGE RULE: You MUST reply in natural everyday Hinglish (spoken Hindi written in Roman English letters, mixed naturally with common English medical terms like haemoglobin, sugar, cholesterol, Vitamin D, doctor). Do NOT write your response in pure English. Example tone: "Aapka **Haemoglobin** 10.8 g/dL hai, jo normal range (12.0–15.5) se thoda kam (LOW) hai. Aksar yeh iron ya nutrition ki kami se hota hai."',
+  english: "CRITICAL LANGUAGE RULE: Reply in simple, clear, everyday English.",
   hindi:
-    "Reply in simple Hindi written in Devanagari script. Keep common medical test names understandable.",
+    "CRITICAL LANGUAGE RULE: You MUST reply in simple Hindi written in Devanagari script (हिंदी). Keep common medical test names understandable.",
   auto:
     "Reply in the same language and script the user writes in. If they write Hindi in Roman letters, reply in Hinglish.",
 };

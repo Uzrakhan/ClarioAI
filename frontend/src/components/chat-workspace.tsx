@@ -1,13 +1,17 @@
 "use client";
 
 import "./chat.css";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { buildWhatsAppShareUrl, SAMPLE_REPORT_TEXT } from "@/lib/report-store";
 
-type Lang = "hinglish" | "english" | "hindi" | "auto";
+type Lang = "hinglish" | "english" | "hindi";
 type Attachment = { id: string; name: string; mime: string; data: string; preview?: string; bytes: number };
-type Msg = { id: string; role: "user" | "assistant"; text: string; files?: Attachment[] };
+type Msg = { id: string; role: "user" | "assistant"; text: string; displayText?: string; files?: Attachment[] };
+type Thread = { id: string; title: string; updatedAt: number; messages: Msg[] };
 type Problem = { kind: "auth" | "other"; text: string };
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -16,37 +20,56 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: "hindi", label: "हिंदी" },
 ];
 
-const CHAT_STORAGE_KEY = "clarioai_chat_messages_v1";
+const THREADS_KEY = "clarioai_chat_threads_v2";
+const MAX_THREADS = 25;
 const MAX_FILES = 3;
 const MAX_PDF_BYTES = 3 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 3.5 * 1024 * 1024;
 
-const SUGGESTIONS = [
-  "Explain this report in simple words",
-  "Which values are out of range?",
-  "What should I ask my doctor?",
-  "Is anything here urgent?",
-];
+const uid = () =>
+  typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
 
-const uid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
-const kb = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const kb = (b: number) =>
+  b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+function titleFromMessage(text: string, files?: Attachment[]) {
+  if (files && files.length > 0) return files[0].name.slice(0, 42);
+  const firstLine = text.replace(/\s+/g, " ").trim();
+  if (firstLine.toLowerCase().includes("sample lab report")) return "Sample blood report";
+  return firstLine.slice(0, 42) + (firstLine.length > 42 ? "…" : "");
+}
+
+function initialsFrom(label: string) {
+  const parts = label.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length === 0) return "ME";
+  return parts.slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
+}
 
 /* ---------- icons ---------- */
 const I = {
-  clip: <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13.5 3a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 7.5" /></svg>,
+  logo: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>,
+  sidebar: <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>,
+  plus: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
+  clip: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13.5 3a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 7.5" /></svg>,
   mic: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8" /></svg>,
-  send: <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>,
-  stop: <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>,
-  x: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>,
-  doc: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>,
+  send: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>,
+  stop: <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>,
+  x: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>,
+  trash: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>,
+  doc: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>,
   copy: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>,
   share: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>,
-  spark: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.2L20 11l-5.8 1.8L12 19l-2.2-6.2L4 11l5.8-1.8L12 3z" /></svg>,
-  plus: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
-  logo: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>,
+  retry: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>,
+  chat: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>,
+  folder: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>,
+  grid: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>,
+  spark: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.2L20 11l-5.8 1.8L12 19l-2.2-6.2L4 11l5.8-1.8L12 3z" /></svg>,
+  out: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>,
 };
 
-/* ---------- file handling ---------- */
+/* ---------- file helpers ---------- */
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -75,7 +98,7 @@ async function compressImage(file: File) {
   return { data, preview: url, bytes: Math.round(data.length * 0.75) };
 }
 
-/* ---------- tiny safe markdown (bold, bullets, numbered lists, paragraphs) ---------- */
+/* ---------- clean markdown renderer ---------- */
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
@@ -90,26 +113,56 @@ function Markdown({ text }: { text: string }) {
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
-    if (/^\s*([-*•])\s+/.test(line)) {
+    if (/^\s*#{1,3}\s+/.test(line)) {
+      blocks.push(<h4 key={k++}>{inline(line.replace(/^\s*#{1,3}\s+/, ""))}</h4>);
+      i++;
+    } else if (/^\s*([-*•])\s+/.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && /^\s*([-*•])\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*•])\s+/, ""));
+      while (i < lines.length && /^\s*([-*•])\s+/.test(lines[i])) {
+        items.push(lines[i++].replace(/^\s*([-*•])\s+/, ""));
+      }
       blocks.push(<ul key={k++}>{items.map((t, n) => <li key={n}>{inline(t)}</li>)}</ul>);
     } else if (/^\s*\d+[.)]\s+/.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+        items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
+      }
       blocks.push(<ol key={k++}>{items.map((t, n) => <li key={n}>{inline(t)}</li>)}</ol>);
+    } else if (line.trim().startsWith("🩺")) {
+      blocks.push(<div key={k++} className="cg-callout">{inline(line.trim())}</div>);
+      i++;
     } else {
       const para: string[] = [];
-      while (i < lines.length && lines[i].trim() && !/^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) para.push(lines[i++]);
-      blocks.push(<p key={k++}>{para.map((t, n) => <span key={n}>{n > 0 && <br />}{inline(t)}</span>)}</p>);
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^\s*([-*•]|\d+[.)]|#{1,3})\s+/.test(lines[i]) &&
+        !lines[i].trim().startsWith("🩺")
+      ) {
+        para.push(lines[i++]);
+      }
+      blocks.push(
+        <p key={k++}>
+          {para.map((t, n) => (
+            <span key={n}>{n > 0 && <br />}{inline(t)}</span>
+          ))}
+        </p>,
+      );
     }
   }
   return <>{blocks}</>;
 }
 
-/* ---------- component ---------- */
+/* ---------- main component ---------- */
 export function ChatWorkspace() {
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileDrawer, setMobileDrawer] = useState(false);
+
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
+
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [language, setLanguage] = useState<Lang>("hinglish");
@@ -121,6 +174,10 @@ export function ChatWorkspace() {
   const [dragging, setDragging] = useState(false);
   const [copied, setCopied] = useState("");
 
+  const [userName, setUserName] = useState("");
+  const [userLabel, setUserLabel] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+
   const fileRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -128,59 +185,106 @@ export function ChatWorkspace() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const dragDepth = useRef(0);
 
-  // Restore saved chat thread & prefill from /chat?prompt=...
+  // Load auth info + saved threads + ?prompt=
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(CHAT_STORAGE_KEY);
+      const raw = window.localStorage.getItem(THREADS_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as Msg[];
-        if (Array.isArray(saved) && saved.length > 0) setMessages(saved);
+        const parsed = JSON.parse(raw) as Thread[];
+        if (Array.isArray(parsed)) setThreads(parsed);
       }
-    } catch {
-      // ignore storage read issues
-    }
+    } catch { /* ignore */ }
+
     const p = new URLSearchParams(window.location.search).get("prompt");
-    if (p) { setInput(p.slice(0, 500)); areaRef.current?.focus(); }
+    if (p) {
+      setInput(p.slice(0, 500));
+      setTimeout(() => areaRef.current?.focus(), 50);
+    }
+
+    if (isSupabaseConfigured()) {
+      createClient().auth.getUser().then(({ data }) => {
+        if (data.user) {
+          setSignedIn(true);
+          const full = (data.user.user_metadata?.full_name as string | undefined) || "";
+          const first = full.split(/\s+/)[0] || "";
+          setUserName(first);
+          setUserLabel(full || data.user.email || data.user.phone || "Account");
+        }
+      }).catch(() => {});
+    }
   }, []);
 
-  // Persist text history to localStorage (strip large base64 payloads)
-  useEffect(() => {
-    if (busy) return;
+  // Persist threads safely (strip large base64 data)
+  function persistThreads(nextThreads: Thread[]) {
+    setThreads(nextThreads);
     try {
-      const compact = messages.slice(-20).map((m) => ({
-        id: m.id,
-        role: m.role,
-        text: m.text,
-        files: m.files?.map(({ id, name, mime, bytes }) => ({ id, name, mime, bytes, data: "" })),
+      const compact = nextThreads.slice(0, MAX_THREADS).map((t) => ({
+        ...t,
+        messages: t.messages.slice(-24).map((m) => ({
+          id: m.id,
+          role: m.role,
+          text: m.text,
+          displayText: m.displayText,
+          files: m.files?.map(({ id, name, mime, bytes }) => ({ id, name, mime, bytes, data: "" })),
+        })),
       }));
-      if (compact.length === 0) window.localStorage.removeItem(CHAT_STORAGE_KEY);
-      else window.localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(compact));
-    } catch {
-      // ignore quota errors
-    }
-  }, [messages, busy]);
+      window.localStorage.setItem(THREADS_KEY, JSON.stringify(compact));
+    } catch { /* ignore quota errors */ }
+  }
+
+  // Sync active thread into list once streaming finishes
+  useEffect(() => {
+    if (busy || messages.length === 0) return;
+    const tid = activeId ?? uid();
+    if (!activeId) setActiveId(tid);
+    const firstUser = messages.find((m) => m.role === "user");
+    const title = firstUser ? titleFromMessage(firstUser.text, firstUser.files) : "New chat";
+    setThreads((prev) => {
+      const existing = prev.find((t) => t.id === tid);
+      const updated: Thread = {
+        id: tid,
+        title: existing?.title || title,
+        updatedAt: Date.now(),
+        messages,
+      };
+      const next = [updated, ...prev.filter((t) => t.id !== tid)].slice(0, MAX_THREADS);
+      try {
+        const compact = next.map((t) => ({
+          ...t,
+          messages: t.messages.slice(-24).map((m) => ({
+            id: m.id,
+            role: m.role,
+            text: m.text,
+            files: m.files?.map(({ id, name, mime, bytes }) => ({ id, name, mime, bytes, data: "" })),
+          })),
+        }));
+        window.localStorage.setItem(THREADS_KEY, JSON.stringify(compact));
+      } catch { /* ignore */ }
+      return next;
+    });
+  }, [messages, busy, activeId]);
 
   // Auto-grow textarea
   useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    el.style.height = Math.min(el.scrollHeight, 180) + "px";
   }, [input]);
 
-  // Keep newest text in view while streaming
+  // Auto-scroll smoothly when messages stream
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 180) el.scrollTop = el.scrollHeight;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages]);
 
   useEffect(() => () => {
     abortRef.current?.abort();
     mediaRecorderRef.current?.stop();
   }, []);
-
-  const allFiles = useMemo(() => messages.flatMap((m) => m.files ?? []), [messages]);
 
   async function addFiles(list: FileList | File[]) {
     setNotice("");
@@ -193,19 +297,21 @@ export function ChatWorkspace() {
       const isImg = file.type.startsWith("image/");
       try {
         if (isPdf) {
-          if (file.size > MAX_PDF_BYTES) { setNotice(`${file.name} is larger than ${kb(MAX_PDF_BYTES)}. Try a smaller PDF or a photo of the pages.`); continue; }
+          if (file.size > MAX_PDF_BYTES) {
+            setNotice(`${file.name} is larger than ${kb(MAX_PDF_BYTES)}. Try a photo of the pages.`);
+            continue;
+          }
           next.push({ id: uid(), name: file.name, mime: "application/pdf", data: await toBase64(file), bytes: file.size });
         } else if (isImg) {
           const c = await compressImage(file);
-          next.push({ id: uid(), name: file.name || "photo.jpg", mime: "image/jpeg", data: c.data, preview: c.preview, bytes: c.bytes });
+          next.push({ id: uid(), name: file.name || "report-photo.jpg", mime: "image/jpeg", data: c.data, preview: c.preview, bytes: c.bytes });
         } else {
           setNotice("Only PDF, JPG, PNG or WebP files are supported.");
         }
       } catch {
-        setNotice(`Couldn't read ${file.name}. If it's an iPhone HEIC photo, try a JPG or take a screenshot.`);
+        setNotice(`Couldn't read ${file.name}. Try a JPG/PNG screenshot or PDF.`);
       }
     }
-    if (incoming.length > room) setNotice(`Only ${MAX_FILES} files per message. Extra files were skipped.`);
     if (next.length) setAttachments((cur) => [...cur, ...next]);
   }
 
@@ -216,12 +322,10 @@ export function ChatWorkspace() {
       setRecording(false);
       return;
     }
-
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setNotice("Voice recording isn't supported in this browser. Please type your question instead.");
+      setNotice("Voice input isn't supported in this browser. Type your question instead.");
       return;
     }
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -231,11 +335,7 @@ export function ChatWorkspace() {
           : "";
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       const chunks: Blob[] = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
@@ -253,12 +353,11 @@ export function ChatWorkspace() {
           setInput((prev) => (prev ? `${prev} ${data.text}` : data.text!));
           areaRef.current?.focus();
         } catch {
-          setNotice("Could not reach the transcription service. Check your connection.");
+          setNotice("Could not reach the transcription service.");
         } finally {
           setTranscribing(false);
         }
       };
-
       mediaRecorderRef.current = recorder;
       recorder.start();
       setRecording(true);
@@ -275,7 +374,6 @@ export function ChatWorkspace() {
     setBusy(true);
     setProblem(null);
 
-    // Only the newest upload with actual data is re-sent; older ones are mentioned by name.
     const latest = [...history].reverse().find((m) => m.files?.some((f) => Boolean(f.data)));
     const payload = history.map((m) => ({
       role: m.role,
@@ -315,7 +413,7 @@ export function ChatWorkspace() {
       } else {
         const p = e as Partial<Problem>;
         setMessages((cur) => cur.filter((m) => !(m.id === aid && !m.text)));
-        setProblem({ kind: p.kind ?? "other", text: p.text ?? "We couldn't reach ClarioAI. Check your connection and try again." });
+        setProblem({ kind: p.kind ?? "other", text: p.text ?? "We couldn't reach ClarioAI. Please try again." });
       }
     } finally {
       setBusy(false);
@@ -323,15 +421,19 @@ export function ChatWorkspace() {
     }
   }
 
-  async function send(override?: string) {
+  async function send(override?: string, displayOverride?: string) {
     const text = (override ?? input).trim();
     if ((!text && !attachments.length) || busy) return;
     const total = attachments.reduce((a, f) => a + f.bytes, 0);
-    if (total > MAX_TOTAL_BYTES) { setNotice(`Files total ${kb(total)}. Please keep them under ${kb(MAX_TOTAL_BYTES)}.`); return; }
+    if (total > MAX_TOTAL_BYTES) {
+      setNotice(`Files total ${kb(total)}. Please keep them under ${kb(MAX_TOTAL_BYTES)}.`);
+      return;
+    }
     const user: Msg = {
       id: uid(),
       role: "user",
-      text: text || "Please explain this report in simple words.",
+      text: text || "Please explain this lab report in simple words.",
+      displayText: displayOverride,
       files: attachments.length ? attachments : undefined,
     };
     setInput("");
@@ -340,19 +442,39 @@ export function ChatWorkspace() {
     await run([...messages, user]);
   }
 
-  async function trySampleReport() {
-    if (busy) return;
-    await send(`Please explain this sample lab report simply:\n\n${SAMPLE_REPORT_TEXT}`);
-  }
-
-  function newChat() {
+  function startNewChat() {
     abortRef.current?.abort();
+    setActiveId(null);
     setMessages([]);
     setInput("");
     setAttachments([]);
     setProblem(null);
     setNotice("");
-    try { window.localStorage.removeItem(CHAT_STORAGE_KEY); } catch { /* ignore */ }
+    setMobileDrawer(false);
+    setTimeout(() => areaRef.current?.focus(), 40);
+  }
+
+  function openThread(t: Thread) {
+    abortRef.current?.abort();
+    setActiveId(t.id);
+    setMessages(t.messages);
+    setProblem(null);
+    setNotice("");
+    setMobileDrawer(false);
+  }
+
+  function removeThread(id: string, e: React.MouseEvent) {
+    e.stopPropagation();
+    const next = threads.filter((t) => t.id !== id);
+    persistThreads(next);
+    if (activeId === id) startNewChat();
+  }
+
+  async function regenerateLast() {
+    if (busy || messages.length === 0) return;
+    const trimmed = messages[messages.length - 1].role === "assistant" ? messages.slice(0, -1) : messages;
+    if (trimmed.length === 0) return;
+    await run(trimmed);
   }
 
   async function copy(m: Msg) {
@@ -360,214 +482,389 @@ export function ChatWorkspace() {
       await navigator.clipboard.writeText(m.text);
       setCopied(m.id);
       setTimeout(() => setCopied(""), 1500);
-    } catch { /* clipboard unavailable */ }
+    } catch { /* ignore */ }
+  }
+
+  async function signOut() {
+    try {
+      if (isSupabaseConfigured()) await createClient().auth.signOut();
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   const empty = messages.length === 0;
   const lastIsUser = messages.length > 0 && messages[messages.length - 1].role === "user";
 
+  const composer = (
+    <div className="cg-composer">
+      <div className="cg-box">
+        {notice && <p className="cg-notice" role="status">{notice}</p>}
+
+        {attachments.length > 0 && (
+          <div className="cg-attach">
+            {attachments.map((f) => (
+              <span key={f.id} className="cg-chip">
+                {f.preview ? <img src={f.preview} alt="" /> : <i>{I.doc}</i>}
+                <span>
+                  <b>{f.name}</b>
+                  <small>{f.mime === "application/pdf" ? "PDF" : "Photo"} · {kb(f.bytes)}</small>
+                </span>
+                <button type="button" onClick={() => setAttachments((c) => c.filter((x) => x.id !== f.id))} aria-label={`Remove ${f.name}`}>
+                  {I.x}
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <textarea
+          ref={areaRef}
+          rows={1}
+          value={input}
+          placeholder={
+            recording
+              ? "Listening… tap the mic again when done"
+              : transcribing
+                ? "Converting your voice to text…"
+                : attachments.length
+                  ? "Ask about this report, or press Enter to explain"
+                  : "Upload a lab report or ask anything in Hinglish, Hindi or English…"
+          }
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void send();
+            }
+          }}
+          onPaste={(e) => {
+            if (e.clipboardData.files.length) {
+              e.preventDefault();
+              void addFiles(e.clipboardData.files);
+            }
+          }}
+          aria-label="Message ClarioAI"
+          maxLength={4000}
+        />
+
+        <div className="cg-toolbar">
+          <div className="cg-tools-left">
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              multiple
+              accept="application/pdf,image/jpeg,image/png,image/webp,image/*"
+              onChange={(e) => {
+                if (e.target.files) void addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className="cg-tool-pill"
+              onClick={() => fileRef.current?.click()}
+              title="Attach a lab report PDF or photo"
+            >
+              {I.clip} <span>Upload report</span>
+            </button>
+            <button
+              type="button"
+              className={"cg-tool-btn" + (recording ? " rec" : "")}
+              onClick={() => void toggleVoiceRecording()}
+              disabled={busy || transcribing}
+              aria-label={recording ? "Stop voice recording" : "Ask by voice"}
+              title={recording ? "Stop recording" : "Speak in Hinglish, Hindi or English"}
+            >
+              {I.mic}
+            </button>
+          </div>
+
+          <div className="cg-tools-right">
+            {busy ? (
+              <button type="button" className="cg-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop generating">
+                {I.stop}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="cg-send"
+                onClick={() => void send()}
+                disabled={!input.trim() && !attachments.length}
+                aria-label="Send message"
+              >
+                {I.send}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {!empty && (
+        <p className="cg-foot">
+          ClarioAI explains lab reports in plain language and never diagnoses. For emergencies call 112.
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div
-      className="cw"
+      className={"cg" + (sidebarOpen ? "" : " collapsed")}
       onDragEnter={(e) => { if (e.dataTransfer.types.includes("Files")) { dragDepth.current++; setDragging(true); } }}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
       onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }}
-      onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
+      onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files); }}
     >
-      <section className="cw-main" aria-label="Chat with ClarioAI">
-        <header className="cw-head">
-          <div>
-            <h1>Ask ClarioAI</h1>
-            <p>Explains your reports in plain language · Free to use</p>
-          </div>
-          <div className="cw-head-right">
-            <div className="cw-lang" role="radiogroup" aria-label="Reply language">
-              {LANGS.map((l) => (
-                <button key={l.id} role="radio" aria-checked={language === l.id} className={language === l.id ? "on" : ""} onClick={() => setLanguage(l.id)}>{l.label}</button>
-              ))}
-            </div>
-            <button className="cw-new" onClick={newChat} disabled={empty && !input && !attachments.length}>{I.plus} <span>New chat</span></button>
-          </div>
-        </header>
+      {/* Mobile overlay */}
+      {mobileDrawer && <div className="cg-backdrop" onClick={() => setMobileDrawer(false)} />}
 
-        <div className="cw-scroll" ref={scrollRef}>
-          {empty ? (
-            <div className="cw-empty">
-              <span className="cw-empty-logo">{I.logo}</span>
-              <h2>What would you like to understand?</h2>
-              <p>Upload a lab report as a PDF or photo, speak your question by mic, or try a sample report right now.</p>
-              <button className="cw-upload" onClick={() => fileRef.current?.click()}>
-                <span className="cw-upload-ico">{I.doc}</span>
-                <span><strong>Upload a lab report</strong><small>PDF, JPG or PNG · drag and drop or paste works too</small></span>
-              </button>
-              <div className="cw-empty-actions">
-                <button type="button" className="cw-sample-btn" onClick={() => void trySampleReport()}>
-                  {I.spark} Try with a sample blood report
-                </button>
-                <Link href="/upload" className="cw-sample-btn">
-                  Structured report breakdown →
-                </Link>
-              </div>
-              <div className="cw-sugg">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => { setInput(s); areaRef.current?.focus(); }}>{s}</button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="cw-thread" role="log" aria-live="polite">
-              {messages.map((m, idx) => {
-                const streaming = busy && idx === messages.length - 1 && m.role === "assistant";
-                return m.role === "user" ? (
-                  <div key={m.id} className="cw-row user">
-                    <div className="cw-bubble user">
-                      {m.files && m.files.length > 0 && (
-                        <div className="cw-files">
-                          {m.files.map((f) => (
-                            <span key={f.id} className="cw-file">
-                              {f.preview ? <img src={f.preview} alt="" /> : <i>{I.doc}</i>}
-                              <b>{f.name}</b>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <p>{m.text}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div key={m.id} className="cw-row">
-                    <span className="cw-avatar">{I.logo}</span>
-                    <div className="cw-bubble ai">
-                      {m.text ? <Markdown text={m.text} /> : <span className="cw-typing" aria-label="ClarioAI is reading"><i /><i /><i /></span>}
-                      {m.text && !streaming && (
-                        <div className="cw-msg-actions">
-                          <button className="cw-copy" onClick={() => copy(m)}>{I.copy} {copied === m.id ? "Copied" : "Copy"}</button>
-                          <a
-                            className="cw-copy"
-                            href={buildWhatsAppShareUrl(m.text)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {I.share} Share on WhatsApp
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {problem && (
-                <div className="cw-problem" role="alert">
-                  <span>{problem.text}</span>
-                  {problem.kind === "auth" ? (
-                    <Link href="/login?next=/chat">Sign in</Link>
-                  ) : lastIsUser ? (
-                    <button onClick={() => run(messages)}>Try again</button>
-                  ) : null}
-                </div>
-              )}
-            </div>
-          )}
+      {/* Left ChatGPT/Gemini Sidebar */}
+      <aside className={"cg-side" + (mobileDrawer ? " open" : "")} aria-label="Chat history and navigation">
+        <div className="cg-side-top">
+          <Link href="/" className="cg-brand" aria-label="ClarioAI home">
+            <span className="cg-brand-mark">{I.logo}</span>
+            <span className="cg-brand-text">Clario<span>AI</span></span>
+          </Link>
+          <button
+            type="button"
+            className="cg-side-toggle"
+            onClick={() => {
+              if (mobileDrawer) setMobileDrawer(false);
+              else setSidebarOpen(false);
+            }}
+            aria-label="Collapse sidebar"
+            title="Close sidebar"
+          >
+            {I.sidebar}
+          </button>
         </div>
 
-        <div className="cw-composer-wrap">
-          <div className="cw-composer-box">
-            {notice && <p className="cw-notice" role="status">{notice}</p>}
+        <button type="button" className="cg-new-btn" onClick={startNewChat}>
+          {I.plus} <span>New chat</span>
+        </button>
 
-            {attachments.length > 0 && (
-              <div className="cw-attach">
-                {attachments.map((f) => (
-                  <span key={f.id} className="cw-chip">
-                    {f.preview ? <img src={f.preview} alt="" /> : <i>{I.doc}</i>}
-                    <span><b>{f.name}</b><small>{f.mime === "application/pdf" ? "PDF" : "Image"} · {kb(f.bytes)}</small></span>
-                    <button onClick={() => setAttachments((c) => c.filter((x) => x.id !== f.id))} aria-label={`Remove ${f.name}`}>{I.x}</button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="cw-input">
-              <input ref={fileRef} type="file" hidden multiple accept="application/pdf,image/jpeg,image/png,image/webp,image/*" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
-              <button className="cw-icon-btn" onClick={() => fileRef.current?.click()} aria-label="Attach a report" title="Attach a PDF or photo">{I.clip}</button>
-              <button
-                className={"cw-icon-btn" + (recording ? " rec" : "")}
-                onClick={() => void toggleVoiceRecording()}
-                disabled={busy || transcribing}
-                aria-label={recording ? "Stop recording" : "Ask by voice"}
-                title={recording ? "Click to stop recording" : "Speak in Hinglish, Hindi or English"}
-              >
-                {I.mic}
-              </button>
-              <textarea
-                ref={areaRef}
-                rows={1}
-                value={input}
-                placeholder={
-                  recording
-                    ? "Listening… click the mic again when done"
-                    : transcribing
-                      ? "Converting your voice to text…"
-                      : attachments.length
-                        ? "Ask something about this report, or just press send"
-                        : "Ask about a report, a test or a health term"
-                }
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-                onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
-                aria-label="Message"
-                maxLength={4000}
-              />
-              {busy ? (
-                <button className="cw-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop">{I.stop}</button>
-              ) : (
-                <button className="cw-send" onClick={() => send()} disabled={!input.trim() && !attachments.length} aria-label="Send">{I.send}</button>
-              )}
-            </div>
-          </div>
-          <p className="cw-disclaimer">ClarioAI explains reports in plain language and is not a substitute for a doctor. For emergencies call 112.</p>
-        </div>
-
-        {dragging && <div className="cw-drop"><div>Drop your report here<small>PDF, JPG or PNG</small></div></div>}
-      </section>
-
-      <aside className="cw-rail" aria-label="Conversation details">
-        <section>
-          <h3>Reports in this chat</h3>
-          {allFiles.length === 0 ? (
-            <p className="cw-rail-empty">None yet. Add a PDF or photo to get started.</p>
+        <div className="cg-history">
+          <p className="cg-sec-label">Recent chats</p>
+          {threads.length === 0 ? (
+            <p className="cg-history-empty">Your conversations will appear here.</p>
           ) : (
-            <ul className="cw-rail-files">
-              {allFiles.map((f) => (
-                <li key={f.id}>{f.preview ? <img src={f.preview} alt="" /> : <i>{I.doc}</i>}<span><b>{f.name}</b><small>{f.mime === "application/pdf" ? "PDF" : "Image"} · {kb(f.bytes)}</small></span></li>
+            <ul>
+              {threads.map((t) => (
+                <li key={t.id} className={t.id === activeId ? "on" : ""}>
+                  <button type="button" className="cg-thread-btn" onClick={() => openThread(t)}>
+                    {I.chat}
+                    <span>{t.title}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cg-thread-del"
+                    onClick={(e) => removeThread(t.id, e)}
+                    aria-label={`Delete ${t.title}`}
+                    title="Delete chat"
+                  >
+                    {I.trash}
+                  </button>
+                </li>
               ))}
             </ul>
           )}
-        </section>
+        </div>
 
-        <section>
-          <h3>Try asking</h3>
-          <div className="cw-rail-q">
-            {["What does low haemoglobin mean?", "Is my fasting sugar 118 normal?", "Which tests should I repeat?", "Explain this like I'm 12"].map((q) => (
-              <button key={q} onClick={() => { setInput(q); areaRef.current?.focus(); }}>{q}</button>
-            ))}
+        <div className="cg-side-foot">
+          <nav className="cg-side-links" aria-label="Workspace links">
+            <Link href="/upload">{I.folder} Structured analyzer</Link>
+            <Link href="/documents">{I.doc} Saved reports</Link>
+            <Link href="/dashboard">{I.grid} Overview</Link>
+          </nav>
+
+          <div className="cg-account">
+            {signedIn ? (
+              <>
+                <span className="cg-avatar">{initialsFrom(userLabel)}</span>
+                <span className="cg-account-name">{userLabel}</span>
+                <button type="button" className="cg-out-btn" onClick={() => void signOut()} title="Sign out" aria-label="Sign out">
+                  {I.out}
+                </button>
+              </>
+            ) : (
+              <Link href="/login?next=/chat" className="cg-signin-link">
+                Sign in / Create free account
+              </Link>
+            )}
           </div>
-        </section>
-
-        <section className="cw-rail-note">
-          <h3>Good photos help</h3>
-          <ul>
-            <li>Lay the page flat in good light</li>
-            <li>Include the reference ranges</li>
-            <li>One page per photo, text not cut off</li>
-          </ul>
-        </section>
-
-        <section className="cw-rail-urgent">
-          <h3>Urgent symptoms?</h3>
-          <p>Chest pain, trouble breathing or sudden weakness need care now. Call 112 or go to the nearest hospital.</p>
-        </section>
+        </div>
       </aside>
+
+      {/* Main Full-Bleed Chat Canvas */}
+      <main className="cg-main">
+        <header className="cg-topbar">
+          <div className="cg-top-left">
+            <button
+              type="button"
+              className={"cg-icon-top" + (sidebarOpen ? " mobile-only" : "")}
+              onClick={() => {
+                if (window.innerWidth <= 900) setMobileDrawer((v) => !v);
+                else setSidebarOpen(true);
+              }}
+              aria-label="Open sidebar"
+              title="Open sidebar"
+            >
+              {I.sidebar}
+            </button>
+            <div className="cg-title-wrap">
+              <strong>ClarioAI</strong>
+              <span className="cg-model-tag">Health Explainer</span>
+            </div>
+          </div>
+
+          <div className="cg-top-right">
+            <div className="cg-lang" role="radiogroup" aria-label="Reply language">
+              {LANGS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={language === l.id}
+                  className={language === l.id ? "on" : ""}
+                  onClick={() => setLanguage(l.id)}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            {!empty && (
+              <button type="button" className="cg-icon-top" onClick={startNewChat} title="New chat" aria-label="New chat">
+                {I.plus}
+              </button>
+            )}
+          </div>
+        </header>
+
+        {empty ? (
+          <div className="cg-center-stage">
+            <div className="cg-hero">
+              <span className="cg-hero-mark">{I.logo}</span>
+              <h1>
+                {userName ? `Hi ${userName}, what report can I explain?` : "What report can I explain today?"}
+              </h1>
+              <p>
+                Drop a blood test PDF or phone photo, or speak your question—get clear answers in{" "}
+                <b>{LANGS.find((l) => l.id === language)?.label}</b>.
+              </p>
+            </div>
+
+            {composer}
+
+            <div className="cg-quick-row">
+              <button
+                type="button"
+                className="cg-quick primary"
+                onClick={() =>
+                  void send(
+                    `Please explain this sample lab report simply:\n\n${SAMPLE_REPORT_TEXT}`,
+                    "Explain sample blood report (CBC + Sugar + Lipids + Vitamin D)",
+                  )
+                }
+              >
+                {I.spark} Try sample blood report
+              </button>
+              <button type="button" className="cg-quick" onClick={() => fileRef.current?.click()}>
+                {I.doc} Upload PDF or photo
+              </button>
+              <button type="button" className="cg-quick" onClick={() => void send("What does low haemoglobin (10.8 g/dL) mean?")}>
+                Low haemoglobin meaning
+              </button>
+              <button type="button" className="cg-quick" onClick={() => void send("My fasting blood sugar is 118 mg/dL. What should I ask my doctor?")}>
+                Fasting sugar 118
+              </button>
+            </div>
+            <p className="cg-foot" style={{ marginTop: 18 }}>
+              ClarioAI explains lab reports in plain language and never diagnoses. For emergencies call 112.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="cg-scroll" ref={scrollRef}>
+              <div className="cg-thread" role="log" aria-live="polite">
+                {messages.map((m, idx) => {
+                  const isLast = idx === messages.length - 1;
+                  const streaming = busy && isLast && m.role === "assistant";
+                  return m.role === "user" ? (
+                    <div key={m.id} className="cg-turn user">
+                      <div className="cg-user-bubble">
+                        {m.files && m.files.length > 0 && (
+                          <div className="cg-user-files">
+                            {m.files.map((f) => (
+                              <span key={f.id} className="cg-user-file">
+                                {f.preview ? <img src={f.preview} alt="" /> : <i>{I.doc}</i>}
+                                <b>{f.name}</b>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <p>{m.displayText ?? m.text}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={m.id} className="cg-turn ai">
+                      <span className="cg-ai-mark">{I.logo}</span>
+                      <div className="cg-ai-body">
+                        {m.text ? (
+                          <Markdown text={m.text} />
+                        ) : (
+                          <span className="cg-typing" aria-label="ClarioAI is thinking">
+                            <i /><i /><i />
+                          </span>
+                        )}
+                        {m.text && !streaming && (
+                          <div className="cg-actions">
+                            <button type="button" onClick={() => void copy(m)}>
+                              {I.copy} {copied === m.id ? "Copied" : "Copy"}
+                            </button>
+                            <a href={buildWhatsAppShareUrl(m.text)} target="_blank" rel="noopener noreferrer">
+                              {I.share} Share on WhatsApp
+                            </a>
+                            {isLast && (
+                              <button type="button" onClick={() => void regenerateLast()}>
+                                {I.retry} Regenerate
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {problem && (
+                  <div className="cg-problem" role="alert">
+                    <span>{problem.text}</span>
+                    {problem.kind === "auth" ? (
+                      <Link href="/login?next=/chat">Sign in</Link>
+                    ) : lastIsUser ? (
+                      <button type="button" onClick={() => void run(messages)}>Try again</button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="cg-bottom-dock">{composer}</div>
+          </>
+        )}
+
+        {dragging && (
+          <div className="cg-drop">
+            <div>
+              Drop your lab report anywhere
+              <small>PDF, JPG, PNG or WebP</small>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
