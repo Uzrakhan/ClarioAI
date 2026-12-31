@@ -233,7 +233,7 @@ export async function POST(req: Request) {
 
   const systemInstruction = mode === "medicine" ? medicinePrompt(language) : structuredPrompt(language);
 
-  async function callGroqAnalysis(targetModel: string, useJsonMode: boolean) {
+  async function callGroqAnalysis(targetModel: string, useJsonMode: boolean, contentOverride?: unknown) {
     return fetch(`${GROQ_BASE_URL}/chat/completions`, {
       method: "POST",
       headers: {
@@ -243,11 +243,11 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         model: targetModel,
         temperature: 0.2,
-        max_completion_tokens: 3000,
+        max_completion_tokens: 2400,
         ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
         messages: [
           { role: "system", content: systemInstruction },
-          { role: "user", content: userContent },
+          { role: "user", content: contentOverride ?? userContent },
         ],
       }),
     }).catch(() => null);
@@ -255,19 +255,35 @@ export async function POST(req: Request) {
 
   let upstream = await callGroqAnalysis(model, true);
 
-  // If strict json_object validation fails (400) or rate-limited (429), retry cleanly
-  if (upstream && (upstream.status === 400 || upstream.status === 429)) {
+  // If strict json_object validation fails (400), payload exceeds free-tier TPM (413), or rate-limited (429), retry cleanly
+  if (upstream && (upstream.status === 400 || upstream.status === 413 || upstream.status === 429)) {
     const fallbackModel =
       upstream.status === 429 && fileKind !== "IMG" ? "openai/gpt-oss-20b" : model;
+    const tighterContent =
+      upstream.status === 413 && typeof userContent === "string"
+        ? `${userContent.slice(0, 6_500)}\n\n[Condensed to fit token limit]`
+        : userContent;
     if (upstream.status === 429) {
       await new Promise((r) => setTimeout(r, 1500));
     }
-    upstream = await callGroqAnalysis(fallbackModel, upstream.status === 429);
+    upstream = await callGroqAnalysis(fallbackModel, upstream.status !== 400, tighterContent);
   }
 
   if (!upstream || !upstream.ok) {
     const errSnippet = upstream ? await upstream.text().catch(() => "") : "";
     console.error("[ClarioAI analyze-report upstream error]", upstream?.status, errSnippet.slice(0, 240));
+    if (upstream?.status === 429) {
+      return NextResponse.json(
+        { error: "AI service is busy right now. Please wait 15 seconds and try again." },
+        { status: 429 },
+      );
+    }
+    if (upstream?.status === 413) {
+      return NextResponse.json(
+        { error: "This report is very long to analyze all at once. Try uploading a photo of the key pages." },
+        { status: 413 },
+      );
+    }
     return NextResponse.json({ error: "Could not analyze the report right now. Please try again." }, { status: 502 });
   }
 

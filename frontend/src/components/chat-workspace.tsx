@@ -89,7 +89,7 @@ function toBase64(file: File): Promise<string> {
 
 async function compressImage(file: File) {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * scale);
   const h = Math.round(bmp.height * scale);
   const canvas = document.createElement("canvas");
@@ -101,7 +101,7 @@ async function compressImage(file: File) {
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close?.();
-  const url = canvas.toDataURL("image/jpeg", 0.82);
+  const url = canvas.toDataURL("image/jpeg", 0.78);
   const data = url.split(",")[1];
   return { data, preview: url, bytes: Math.round(data.length * 0.75) };
 }

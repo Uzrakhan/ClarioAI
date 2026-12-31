@@ -81,8 +81,36 @@ HARD SAFETY RULES
 ${styleBlock}`;
 }
 
-function toGroqMessages(language: ClarioLang, channel: ClarioChannel, messages: ClarioMessage[]) {
-  const hasImages = messages.some((m) => (m.images?.length ?? 0) > 0);
+function trimHistoryToBudget(messages: ClarioMessage[], maxTotalChars: number): ClarioMessage[] {
+  // Always keep the latest message; include as many recent earlier turns as fit in the char budget
+  if (messages.length === 0) return [];
+  const last = messages[messages.length - 1];
+  const lastCap = Math.min(last.content.length, Math.max(4000, maxTotalChars - 1200));
+  const trimmedLast: ClarioMessage =
+    last.content.length > lastCap
+      ? { ...last, content: `${last.content.slice(0, lastCap)}\n\n[Condensed to fit token limit]` }
+      : last;
+
+  let used = trimmedLast.content.length;
+  const keptEarlier: ClarioMessage[] = [];
+  for (let i = messages.length - 2; i >= 0; i--) {
+    const m = messages[i];
+    const snippet = m.content.length > 2200 ? `${m.content.slice(0, 2200)}…` : m.content;
+    if (used + snippet.length > maxTotalChars) break;
+    keptEarlier.unshift({ ...m, content: snippet });
+    used += snippet.length;
+  }
+  return [...keptEarlier, trimmedLast];
+}
+
+function toGroqMessages(
+  language: ClarioLang,
+  channel: ClarioChannel,
+  messages: ClarioMessage[],
+  maxChars = 13_000,
+) {
+  const budgeted = trimHistoryToBudget(messages, maxChars);
+  const hasImages = budgeted.some((m) => (m.images?.length ?? 0) > 0);
   const langReminder: Record<ClarioLang, string> = {
     hinglish:
       "[Language instruction for THIS reply: Ignore the language of earlier messages if different. Write THIS entire reply in natural Hinglish (Hindi in Roman script mixed with simple English medical words).]",
@@ -94,8 +122,8 @@ function toGroqMessages(language: ClarioLang, channel: ClarioChannel, messages: 
       "[Language instruction for THIS reply: Reply in the exact same language and script used in this user message (Hinglish if Hindi written in Roman letters, Devanagari Hindi if written in Hindi script, or English if written in English).]",
   };
 
-  const lastIndex = messages.length - 1;
-  const formatted = messages.map((m, idx) => {
+  const lastIndex = budgeted.length - 1;
+  const formatted = budgeted.map((m, idx) => {
     const isFinalUserTurn = idx === lastIndex && m.role === "user";
     const suffix = isFinalUserTurn ? `\n\n${langReminder[language] ?? langReminder.auto}` : "";
 
@@ -108,7 +136,7 @@ function toGroqMessages(language: ClarioLang, channel: ClarioChannel, messages: 
     > = [];
     const baseText = m.content.trim() || "Please explain this medical report in simple words.";
     parts.push({ type: "text", text: `${baseText}${suffix}` });
-    // Qwen 3.8 27B on Groq supports up to 3 images per request
+    // Qwen 3.8 27B on Groq supports up to 3 images per request (keep <= 2 when on tight TPM)
     for (const img of m.images.slice(0, 3)) {
       parts.push({
         type: "image_url",
@@ -192,27 +220,42 @@ export async function streamWithGroq(params: {
     throw new Error("GROQ_NOT_CONFIGURED");
   }
 
-  const { hasImages, payloadMessages } = toGroqMessages(params.language, params.channel, params.messages);
-  const model = hasImages ? cfg.visionModel : cfg.textModel;
+  const firstAttempt = toGroqMessages(params.language, params.channel, params.messages, 12_500);
+  const initialModel = firstAttempt.hasImages ? cfg.visionModel : cfg.textModel;
 
-  const upstream = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${cfg.apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages: payloadMessages,
-      temperature: 0.3,
-      max_completion_tokens: params.maxTokens ?? 1400,
-      stream: true,
-    }),
-  });
+  async function openStream(targetModel: string, payloadMessages: unknown[]) {
+    return fetch(`${GROQ_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: targetModel,
+        messages: payloadMessages,
+        temperature: 0.3,
+        max_completion_tokens: params.maxTokens ?? 1300,
+        stream: true,
+      }),
+    });
+  }
+
+  let upstream = await openStream(initialModel, firstAttempt.payloadMessages);
+
+  // Automatic recovery on Groq free-tier 413 (payload/TPM too large) or 429 (rate limit)
+  if (!upstream.ok && (upstream.status === 413 || upstream.status === 429)) {
+    const tighter = toGroqMessages(params.language, params.channel, params.messages, 6_500);
+    const retryModel =
+      upstream.status === 429 && !tighter.hasImages ? "openai/gpt-oss-20b" : initialModel;
+    if (upstream.status === 429) {
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+    upstream = await openStream(retryModel, tighter.payloadMessages);
+  }
 
   if (!upstream.ok || !upstream.body) {
     const errText = await upstream.text().catch(() => "");
-    throw new Error(`GROQ_UPSTREAM_ERROR:${upstream.status}:${errText.slice(0, 200)}`);
+    throw new Error(`GROQ_UPSTREAM_ERROR:${upstream.status}:${errText.slice(0, 240)}`);
   }
 
   const decoder = new TextDecoder();

@@ -200,7 +200,21 @@ export async function POST(req: Request) {
         "X-Accel-Buffering": "no",
       },
     });
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    console.error("[ClarioAI /api/chat error]", msg);
+    if (msg.includes(":429:")) {
+      return NextResponse.json(
+        { error: "ClarioAI is handling many requests right now. Please wait 15 seconds and tap Try again." },
+        { status: 429 },
+      );
+    }
+    if (msg.includes(":413:")) {
+      return NextResponse.json(
+        { error: "This report is very long for one message. Try uploading 1–2 pages or a clearer photo of the key results page." },
+        { status: 413 },
+      );
+    }
     return NextResponse.json(
       { error: "The AI service is unavailable right now. Please try again." },
       { status: 502 },
