@@ -22,27 +22,27 @@
 ## Screenshots
 
 ### Landing Page & Hinglish Explainer
-![ClarioAI Landing Page](docs/screenshots/landing.jpg)
+![ClarioAI Landing Page](docs/screenshots/clario-landing.jpg)
 
 ### ChatGPT / Gemini-Style AI Health Chat (`/chat`)
 Full-viewport chat with **Auto / Hinglish / English / हिंदी** mid-chat switching, PDF & photo upload, voice mic input (Groq Whisper), **Listen** voice read-aloud, 1-tap WhatsApp sharing, and collapsible thread history.
 
-![ClarioAI Chat Interface](docs/screenshots/chat.jpg)
+![ClarioAI Chat Interface](docs/screenshots/clario-chat.jpg)
 
 ### Structured Lab Report & Medicine Strip Analyzer (`/upload`)
 Upload any lab report PDF or phone photo, or switch to **Medicine strip / prescription** mode, to extract every marker, surface abnormal `HIGH`/`LOW` values first, run deterministic critical-value checks, and export a 1-page **Doctor Visit Brief (PDF)**.
 
-![ClarioAI Structured Analyzer](docs/screenshots/analyzer.jpg)
+![ClarioAI Structured Analyzer](docs/screenshots/clario-analyzer.jpg)
 
 ### Biomarker Trend Tracking & Family Overview (`/dashboard`)
 Automatically normalizes Indian lab test variants (e.g. `HbA1c (HPLC)` ↔ `HbA1c`, `210,000 /µL` ↔ `2.1 lakh/µL`) and plots progress across reports against shaded normal reference bands.
 
-![ClarioAI Biomarker Trends](docs/screenshots/dashboard-trends.jpg)
+![ClarioAI Biomarker Trends](docs/screenshots/clario-trends.jpg)
 
 ### 11,500+ Indian Medicines Lookup & RAG Grounding (`/medicines`)
 Instant search across **11,502 Indian medicines** by brand name, salt composition, or use, complete with verified active ingredients, general uses, common side effects, and **same-salt Indian brand alternatives**.
 
-![ClarioAI Indian Medicine Lookup](docs/screenshots/medicines.jpg)
+![ClarioAI Indian Medicine Lookup](docs/screenshots/clario-medicines.jpg)
 
 ---
 
