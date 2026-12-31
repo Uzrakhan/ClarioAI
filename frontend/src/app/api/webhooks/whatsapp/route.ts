@@ -56,11 +56,11 @@ const COPY: Record<
     resetDone:
       "Purani chat clear kar di hai. 🧹\nAb aap nayi report (photo ya PDF) bhej sakte hain ya naya sawaal poochh sakte hain.",
     rateLimited:
-      "Thoda ruk jaiye — aapne kaafi saare messages bhej diye hain. Kuch minutes baad phir try karein.",
+      "Thoda ruk jaiye - aapne kaafi saare messages bhej diye hain. Kuch minutes baad phir try karein.",
     mediaTooLarge:
       "Yeh file thodi badi hai (10 MB se zyada). Kripya report ke page ki clear photo bhej dein.",
     scannedPdf:
-      "Is PDF mein readable text nahi mila (yeh scanned photo lag rahi hai). Kripya report ke har page ka *clear phone photo* bhej dein — main abhi explain kar dunga! 📸",
+      "Is PDF mein readable text nahi mila (yeh scanned photo lag rahi hai). Kripya report ke har page ka *clear phone photo* bhej dein - main abhi explain kar dunga! 📸",
     encryptedPdf:
       "Yeh PDF password-protected hai. Kripya password hata kar bhejein, ya report ke pages ka screenshot/photo bhej dein.",
     badPdf:
@@ -82,11 +82,11 @@ const COPY: Record<
     resetDone:
       "पुरानी बातचीत हटा दी गई है। 🧹\nअब आप नई रिपोर्ट (फ़ोटो या PDF) भेज सकते हैं या नया सवाल पूछ सकते हैं।",
     rateLimited:
-      "कृपया थोड़ा इंतज़ार करें — आपने बहुत सारे संदेश भेज दिए हैं। कुछ मिनट बाद फिर कोशिश करें।",
+      "कृपया थोड़ा इंतज़ार करें - आपने बहुत सारे संदेश भेज दिए हैं। कुछ मिनट बाद फिर कोशिश करें।",
     mediaTooLarge:
       "यह फ़ाइल बहुत बड़ी है (10 MB से अधिक)। कृपया रिपोर्ट के पेज की साफ़ फ़ोटो भेज दें।",
     scannedPdf:
-      "इस PDF में पढ़ा जाने वाला टेक्स्ट नहीं मिला (यह स्कैन की हुई फ़ोटो लगती है)। कृपया रिपोर्ट के हर पेज की *साफ़ फ़ोटो* भेज दें — मैं अभी समझा दूँगा! 📸",
+      "इस PDF में पढ़ा जाने वाला टेक्स्ट नहीं मिला (यह स्कैन की हुई फ़ोटो लगती है)। कृपया रिपोर्ट के हर पेज की *साफ़ फ़ोटो* भेज दें - मैं अभी समझा दूँगा! 📸",
     encryptedPdf:
       "यह PDF पासवर्ड से सुरक्षित है। कृपया बिना पासवर्ड वाली PDF या रिपोर्ट के पेज की फ़ोटो भेजें।",
     badPdf:

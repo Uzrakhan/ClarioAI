@@ -86,7 +86,7 @@ export default function DashboardPage() {
         <div>
           <h2 id="ask-h">Understand any lab report in seconds</h2>
           <p>
-            Upload a PDF or phone photo—or speak your question by voice—and get a clear explanation in
+            Upload a PDF or phone photo, or speak your question by voice, and get a clear explanation in
             Hinglish, Hindi or English with practical questions for your doctor.
           </p>
           <div className="ds-ask-actions">

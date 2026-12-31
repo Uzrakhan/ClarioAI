@@ -6,7 +6,7 @@ import { LAB_GUIDES } from "@/lib/lab-guides";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  title: "Indian Lab Report Guides — CBC, Thyroid, Sugar, LFT & Ultrasound in Hinglish | ClarioAI",
+  title: "Indian Lab Report Guides - CBC, Thyroid, Sugar, LFT & Ultrasound in Hinglish | ClarioAI",
   description:
     "Free plain-language guides to understand Indian lab reports: CBC, HbA1c & fasting sugar, Thyroid TSH, LFT (SGOT/SGPT), Vitamin D/B12, Dengue platelets, Ultrasound fatty liver, and Urine Culture.",
   alternates: { canonical: `${SITE_URL}/guides` },
@@ -18,7 +18,7 @@ export default function GuidesIndexPage() {
       <PageHeading
         eyebrow="Free Indian lab guides"
         title="Lab & scan reports, explained simply"
-        description="Plain Hinglish & English guides to common Indian blood tests, microbiology reports, and written ultrasound findings — or upload your own report for an instant free breakdown."
+        description="Plain Hinglish & English guides to common Indian blood tests, microbiology reports, and written ultrasound findings - or upload your own report for an instant free breakdown."
         action={
           <Link href="/upload" className="button button-primary">
             Upload your report free

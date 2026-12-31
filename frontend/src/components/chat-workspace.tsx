@@ -804,7 +804,7 @@ export function ChatWorkspace() {
                     {userName ? `Hi ${userName}, what report can I explain?` : "What report can I explain today?"}
                   </h1>
                   <p>
-                    Upload a blood test PDF or photo, or tap the mic—chat in{" "}
+                    Upload a blood test PDF or photo, or tap the mic, chat in{" "}
                     <b>{language === "auto" ? "Hinglish, Hindi or English" : LANGS.find((l) => l.id === language)?.label}</b>{" "}
                     and switch anytime.
                   </p>

@@ -105,7 +105,7 @@ export default async function LabGuideDetailPage({
             <div className="ds-card-head">
               <div>
                 <h2>Typical Indian Reference Ranges &amp; Meaning</h2>
-                <p>Ranges vary slightly between labs — always check the range printed on your report</p>
+                <p>Ranges vary slightly between labs - always check the range printed on your report</p>
               </div>
             </div>
             <div className="ds-insight">

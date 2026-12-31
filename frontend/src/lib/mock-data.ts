@@ -31,7 +31,7 @@ export const patients: Patient[] = [
 export const documents: MedicalDocument[] = [
   { id: "doc-5301", name: "Annual blood panel", kind: "PDF", patientId: "pt-1042", date: "Oct 21, 2026", status: "Ready", size: "1.8 MB" },
   { id: "doc-5298", name: "Cardiology follow-up", kind: "PDF", patientId: "pt-1038", date: "Oct 20, 2026", status: "In review", size: "2.4 MB" },
-  { id: "doc-5291", name: "Prescription — October", kind: "JPG", patientId: "pt-1042", date: "Oct 19, 2026", status: "Ready", size: "840 KB" },
+  { id: "doc-5291", name: "Prescription - October", kind: "JPG", patientId: "pt-1042", date: "Oct 19, 2026", status: "Ready", size: "840 KB" },
   { id: "doc-5287", name: "Immunization record", kind: "PDF", patientId: "pt-1029", date: "Oct 18, 2026", status: "Ready", size: "620 KB" },
   { id: "doc-5280", name: "Discharge summary", kind: "PDF", patientId: "pt-1008", date: "Oct 17, 2026", status: "Processing", size: "3.1 MB" },
   { id: "doc-5274", name: "Thyroid ultrasound", kind: "PNG", patientId: "pt-1017", date: "Oct 16, 2026", status: "Ready", size: "4.2 MB" },

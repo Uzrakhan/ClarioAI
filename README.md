@@ -2,16 +2,16 @@
 
 # ClarioAI
 
-### Plain-Language Lab Report & Indian Medicine Explainer — in **Hinglish**, **हिंदी**, and **English**
+### Plain-Language Lab Report & Indian Medicine Explainer - in **Hinglish**, **हिंदी**, and **English**
 
 [![Live Demo](https://img.shields.io/badge/Live%20App-clarioai--jade.vercel.app-173d32?style=for-the-badge)](https://clarioai-jade.vercel.app/)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
 [![Groq AI](https://img.shields.io/badge/Powered%20by-Groq-f55036?style=for-the-badge)](https://groq.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20RLS-3ecf8e?style=for-the-badge&logo=supabase)](https://supabase.com/)
 
-**ClarioAI** helps Indian families understand confusing blood tests, written radiology reports, and medicines in everyday **Hinglish, Hindi, or English**—with abnormal flags, biomarker trend graphs, doctor-visit briefs, and 1-tap WhatsApp sharing.
+**ClarioAI** helps Indian families understand confusing blood tests, written radiology reports, and medicines in everyday **Hinglish, Hindi, or English**, with abnormal flags, biomarker trend graphs, doctor-visit briefs, and 1-tap WhatsApp sharing.
 
-*Health literacy only — never a diagnosis, never prescribes medication.*
+*Health literacy only - never a diagnosis, never prescribes medication.*
 
 [Try Live App](https://clarioai-jade.vercel.app/chat) · [Structured Analyzer](https://clarioai-jade.vercel.app/upload) · [Indian Medicine Lookup](https://clarioai-jade.vercel.app/medicines) · [Lab Report Guides](https://clarioai-jade.vercel.app/guides)
 
@@ -30,7 +30,7 @@ Full-viewport chat with **Auto / Hinglish / English / हिंदी** mid-chat
 ![ClarioAI Chat Interface](docs/screenshots/chat.jpg)
 
 ### Structured Lab Report & Medicine Strip Analyzer (`/upload`)
-Upload any lab report PDF or phone photo—or switch to **Medicine strip / prescription** mode—to extract every marker, surface abnormal `HIGH`/`LOW` values first, run deterministic critical-value checks, and export a 1-page **Doctor Visit Brief (PDF)**.
+Upload any lab report PDF or phone photo, or switch to **Medicine strip / prescription** mode, to extract every marker, surface abnormal `HIGH`/`LOW` values first, run deterministic critical-value checks, and export a 1-page **Doctor Visit Brief (PDF)**.
 
 ![ClarioAI Structured Analyzer](docs/screenshots/analyzer.jpg)
 
@@ -40,7 +40,7 @@ Automatically normalizes Indian lab test variants (e.g. `HbA1c (HPLC)` ↔ `HbA1
 ![ClarioAI Biomarker Trends](docs/screenshots/dashboard-trends.jpg)
 
 ### 11,500+ Indian Medicines Lookup & RAG Grounding (`/medicines`)
-Instant search across **11,502 Indian medicines** by brand name, salt composition, or use—complete with verified active ingredients, general uses, common side effects, and **same-salt Indian brand alternatives**.
+Instant search across **11,502 Indian medicines** by brand name, salt composition, or use, complete with verified active ingredients, general uses, common side effects, and **same-salt Indian brand alternatives**.
 
 ![ClarioAI Indian Medicine Lookup](docs/screenshots/medicines.jpg)
 
@@ -49,7 +49,7 @@ Instant search across **11,502 Indian medicines** by brand name, salt compositio
 ## Key Features
 
 - **Zero-Friction Multilingual AI Chat (`/chat`)**
-  - Switch seamlessly between **Auto**, **Hinglish**, **English**, and **हिंदी**—even mid-conversation with 1-click translation of the latest reply.
+  - Switch seamlessly between **Auto**, **Hinglish**, **English**, and **हिंदी**, even mid-conversation with 1-click translation of the latest reply.
   - Upload **lab report PDFs or phone photos** (auto-compressed + noisy multi-page lab boilerplate stripped to stay within token limits).
   - **Ask by Voice** (browser mic → Groq `whisper-large-v3-turbo`) and **Listen Aloud** (free Indian `hi-IN` / `en-IN` voice synthesis).
   - **1-Tap Share on WhatsApp** to forward clean Hinglish summaries to family.
@@ -78,7 +78,7 @@ Instant search across **11,502 Indian medicines** by brand name, salt compositio
 | Layer | Technology |
 | :--- | :--- |
 | **Frontend & API** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS |
-| **AI Inference** | Groq API — `openai/gpt-oss-120b` (text/PDF + `gpt-oss-20b` fallback), `qwen/qwen3.8-27b` (vision), `whisper-large-v3-turbo` (voice) |
+| **AI Inference** | Groq API - `openai/gpt-oss-120b` (text/PDF + `gpt-oss-20b` fallback), `qwen/qwen3.8-27b` (vision), `whisper-large-v3-turbo` (voice) |
 | **PDF Extraction** | `unpdf` (serverless-safe pure JS text extraction + Indian lab boilerplate compactor) |
 | **Auth & Cloud Vault** | Supabase Auth (Google OAuth + Email/Password) & Postgres with Row-Level Security |
 | **Medicine Knowledge Base** | 11,502 Indian medicines (`dmedhi/indian-medicines` + household staples, gzipped 430 KB) |
@@ -175,4 +175,4 @@ clario-ai/
 ## Data Attribution & Medical Disclaimer
 
 - **Indian Medicine Data:** Grounded with the open-source [`dmedhi/indian-medicines`](https://huggingface.co/datasets/dmedhi/indian-medicines) dataset plus standard Indian household OTC staples.
-- **Medical Disclaimer:** ClarioAI is an educational health literacy tool—**not** a medical diagnostic service. It does not diagnose diseases or prescribe/modify medications. Always consult a qualified doctor for medical decisions. In medical emergencies in India, call **112**.
+- **Medical Disclaimer:** ClarioAI is an educational health literacy tool, **not** a medical diagnostic service. It does not diagnose diseases or prescribe/modify medications. Always consult a qualified doctor for medical decisions. In medical emergencies in India, call **112**.

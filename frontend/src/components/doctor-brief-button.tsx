@@ -32,11 +32,11 @@ function buildPrintableHtml(report: AnalyzedReport, prevMap: PrevMap): string {
             : "#e7f4ec;color:#1b5e3a";
       const prevStr = prev
         ? `${escapeHtml(prev.value)} (${new Date(prev.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })})`
-        : "—";
+        : "-";
       return `<tr>
         <td><strong>${escapeHtml(r.testName)}</strong>${r.explanation ? `<div class="ex">${escapeHtml(r.explanation)}</div>` : ""}</td>
         <td class="num">${escapeHtml(r.value)} ${escapeHtml(r.unit)}</td>
-        <td>${escapeHtml(r.referenceRange || "—")}</td>
+        <td>${escapeHtml(r.referenceRange || "-")}</td>
         <td><span class="pill" style="background:${flagBg}">${escapeHtml(r.flag.toUpperCase())}</span></td>
         <td>${prevStr}</td>
       </tr>`;
@@ -51,7 +51,7 @@ function buildPrintableHtml(report: AnalyzedReport, prevMap: PrevMap): string {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ClarioAI Doctor Visit Brief — ${escapeHtml(report.reportTitle)}</title>
+  <title>ClarioAI Doctor Visit Brief - ${escapeHtml(report.reportTitle)}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #16231c; margin: 0; padding: 28px; background: #fff; line-height: 1.45; }
@@ -86,7 +86,7 @@ function buildPrintableHtml(report: AnalyzedReport, prevMap: PrevMap): string {
 <body>
   <div class="head">
     <div>
-      <div class="brand">Clario<span>AI</span> — Doctor Visit Brief</div>
+      <div class="brand">Clario<span>AI</span> - Doctor Visit Brief</div>
       <div class="sub">Patient-prepared 1-page lab summary · Not a clinical diagnosis</div>
     </div>
     <div class="meta">

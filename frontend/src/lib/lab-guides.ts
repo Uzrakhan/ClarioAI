@@ -29,7 +29,7 @@ export type LabGuide = {
 export const LAB_GUIDES: LabGuide[] = [
   {
     slug: "cbc-blood-report",
-    title: "CBC Blood Report Kaise Samjhe — Haemoglobin, WBC & Platelets Normal Range",
+    title: "CBC Blood Report Kaise Samjhe - Haemoglobin, WBC & Platelets Normal Range",
     shortTitle: "CBC Blood Report Guide",
     eyebrow: "Complete Blood Count",
     metaDescription:
@@ -43,7 +43,7 @@ export const LAB_GUIDES: LabGuide[] = [
     hinglishSummary:
       "CBC (Complete Blood Count) aapke khoon ke 3 mukhya hisson ko check karta hai: Red cells / Haemoglobin (oxygen le jaane ke liye), WBC (infection se ladne ke liye), aur Platelets (bleeding rokne ke liye).",
     intro:
-      "A Complete Blood Count (CBC) is India's most common blood test—ordered for fever, fatigue, weakness, or routine annual checkups. Always compare your numbers with the exact reference range printed on your own lab report.",
+      "A Complete Blood Count (CBC) is India's most common blood test, ordered for fever, fatigue, weakness, or routine annual checkups. Always compare your numbers with the exact reference range printed on your own lab report.",
     ranges: [
       {
         test: "Haemoglobin (Hb)",
@@ -74,7 +74,7 @@ export const LAB_GUIDES: LabGuide[] = [
     faqs: [
       {
         q: "Haemoglobin 10.8 g/dL normal hai ya kam?",
-        a: "Adult mahilaon mein typical range 12.0–15.5 g/dL aur purushon mein 13.0–17.0 g/dL hoti hai, isliye 10.8 g/dL mildly low mana jata hai. Aksar yeh iron ya B12 ki kami se hota hai—doctor se sahi kaaran aur diet/supplement poochhein.",
+        a: "Adult mahilaon mein typical range 12.0–15.5 g/dL aur purushon mein 13.0–17.0 g/dL hoti hai, isliye 10.8 g/dL mildly low mana jata hai. Aksar yeh iron ya B12 ki kami se hota hai, doctor se sahi kaaran aur diet/supplement poochhein.",
       },
       {
         q: "Indian lab report mein Platelets 1.8 lakh ka kya matlab hai?",
@@ -89,7 +89,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "diabetes-hba1c-sugar",
-    title: "HbA1c & Fasting Sugar Report Kaise Samjhe — Normal, Prediabetes & Diabetes Range",
+    title: "HbA1c & Fasting Sugar Report Kaise Samjhe - Normal, Prediabetes & Diabetes Range",
     shortTitle: "Diabetes, HbA1c & Sugar Guide",
     eyebrow: "Blood Sugar & HbA1c",
     metaDescription:
@@ -101,14 +101,14 @@ export const LAB_GUIDES: LabGuide[] = [
       "hba1c 6.1 meaning in hindi",
     ],
     hinglishSummary:
-      "Fasting sugar sirf us subah ka khaali pet sugar dikhata hai, jabki HbA1c aapke pichle 2–3 mahine ka average blood sugar batata hai—isliye doctors dono ko saath dekhte hain.",
+      "Fasting sugar sirf us subah ka khaali pet sugar dikhata hai, jabki HbA1c aapke pichle 2–3 mahine ka average blood sugar batata hai, isliye doctors dono ko saath dekhte hain.",
     intro:
-      "Blood sugar reports in India usually include Fasting Blood Glucose (FBS), Post-Prandial Blood Sugar (PPBS, 2 hours after eating), and HbA1c. One slightly high reading does not automatically diagnose diabetes—only a doctor can confirm.",
+      "Blood sugar reports in India usually include Fasting Blood Glucose (FBS), Post-Prandial Blood Sugar (PPBS, 2 hours after eating), and HbA1c. One slightly high reading does not automatically diagnose diabetes, only a doctor can confirm.",
     ranges: [
       {
         test: "Fasting Blood Glucose (FBS)",
         normalRange: "70 – 99 mg/dL (100–125 borderline/prediabetes)",
-        lowMeaning: "70 mg/dL se kam sugar (hypoglycaemia) se paseena, kamzori ya chakkar aa sakta hai—55 se kam urgent hota hai.",
+        lowMeaning: "70 mg/dL se kam sugar (hypoglycaemia) se paseena, kamzori ya chakkar aa sakta hai, 55 se kam urgent hota hai.",
         highMeaning: "100–125 mg/dL borderline (prediabetes) range mein aata hai; 126 mg/dL ya upar hone par doctor confirm karte hain.",
       },
       {
@@ -149,7 +149,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "thyroid-tsh-report",
-    title: "Thyroid Report (TSH, T3, T4) Kaise Dekhe — High & Low TSH Meaning in Hinglish",
+    title: "Thyroid Report (TSH, T3, T4) Kaise Dekhe - High & Low TSH Meaning in Hinglish",
     shortTitle: "Thyroid (TSH, T3, T4) Guide",
     eyebrow: "Thyroid Function Test",
     metaDescription:
@@ -163,7 +163,7 @@ export const LAB_GUIDES: LabGuide[] = [
     hinglishSummary:
       "Thyroid report thoda ulta lagta hai: jab TSH HIGH hota hai, iska matlab aksar thyroid gland slow kaam kar raha hai (hypothyroidism), aur jab TSH LOW hota hai, toh thyroid overactive ho sakta hai.",
     intro:
-      "A Thyroid Profile (TFT) measures TSH, T3, and T4—hormones that control energy, weight, mood, periods, and heart rate. Pregnancy and age can change target TSH ranges, so always review with your doctor.",
+      "A Thyroid Profile (TFT) measures TSH, T3, and T4, hormones that control energy, weight, mood, periods, and heart rate. Pregnancy and age can change target TSH ranges, so always review with your doctor.",
     ranges: [
       {
         test: "TSH (Ultra-sensitive)",
@@ -187,14 +187,14 @@ export const LAB_GUIDES: LabGuide[] = [
     urgentNote:
       "Apne aap thyroid medicine shuru, band, ya dose change bilkul na karein. Tez dhadkan (palpitations), seene mein dard, ya severe chakkar ho toh turant doctor se milein.",
     doctorQuestions: [
-      "Mera TSH mildly high hai—kya mujhe 6–8 hafte baad repeat test ya Anti-TPO test karwana chahiye?",
+      "Mera TSH mildly high hai, kya mujhe 6–8 hafte baad repeat test ya Anti-TPO test karwana chahiye?",
       "Agar medicine ki zaroorat hai, toh ise subah khaali pet kaise lena chahiye?",
       "Kya mere thyroid ke saath Vitamin D, B12 aur Haemoglobin bhi check karna chahiye?",
     ],
     faqs: [
       {
         q: "TSH 8 ya 9 aane par kya thyroid zyada ho gaya hai?",
-        a: "Ulta hota hai—TSH brain se aane wala signal hai. Jab thyroid gland kam hormone banata hai (hypothyroidism), toh brain zyada TSH bhejta hai. Sirf doctor hi confirm karte hain ki dawai chahiye ya nahi.",
+        a: "Ulta hota hai, TSH brain se aane wala signal hai. Jab thyroid gland kam hormone banata hai (hypothyroidism), toh brain zyada TSH bhejta hai. Sirf doctor hi confirm karte hain ki dawai chahiye ya nahi.",
       },
       {
         q: "Kya thyroid test ke liye fasting zaroori hai?",
@@ -205,7 +205,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "liver-lft-report",
-    title: "LFT Report Kaise Samjhe — Bilirubin, SGOT (AST) & SGPT (ALT) High Meaning",
+    title: "LFT Report Kaise Samjhe - Bilirubin, SGOT (AST) & SGPT (ALT) High Meaning",
     shortTitle: "Liver Function Test (LFT) Guide",
     eyebrow: "Liver Health",
     metaDescription:
@@ -249,7 +249,7 @@ export const LAB_GUIDES: LabGuide[] = [
     urgentNote:
       "Agar aankhein/skin peeli pad rahi hon, Total Bilirubin 10 mg/dL se upar ho, lagatar ulti, tez pet dard ya confusion ho, toh turant hospital jayein ya 112 call karein.",
     doctorQuestions: [
-      "Mere SGOT/SGPT badhne ka sabse likely kaaran kya hai—fatty liver, infection, ya koi dawai?",
+      "Mere SGOT/SGPT badhne ka sabse likely kaaran kya hai, fatty liver, infection, ya koi dawai?",
       "Kya mujhe abdomen ultrasound ya hepatitis test karwana chahiye?",
       "Liver ko protect karne ke liye kaunsi painkillers ya foods avoid karne chahiye?",
     ],
@@ -267,7 +267,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "vitamin-d-b12-deficiency",
-    title: "Vitamin D & Vitamin B12 Normal Range — Low Levels Meaning in Hinglish",
+    title: "Vitamin D & Vitamin B12 Normal Range - Low Levels Meaning in Hinglish",
     shortTitle: "Vitamin D & B12 Guide",
     eyebrow: "Vitamins & Energy",
     metaDescription:
@@ -279,15 +279,15 @@ export const LAB_GUIDES: LabGuide[] = [
       "vitamin test report kaise samjhe",
     ],
     hinglishSummary:
-      "India mein dhoop hone ke bawajood Vitamin D aur vegetarian diet mein Vitamin B12 ki kami bahut common hai—jisse thakan, kamar/ghutno mein dard, ya haath-pair mein jhunjhunahat ho sakti hai.",
+      "India mein dhoop hone ke bawajood Vitamin D aur vegetarian diet mein Vitamin B12 ki kami bahut common hai, jisse thakan, kamar/ghutno mein dard, ya haath-pair mein jhunjhunahat ho sakti hai.",
     intro:
-      "Vitamin D and Vitamin B12 deficiencies are among the most common findings in Indian blood reports—often discovered during routine health checkups for fatigue, body ache, or hair fall.",
+      "Vitamin D and Vitamin B12 deficiencies are among the most common findings in Indian blood reports, often discovered during routine health checkups for fatigue, body ache, or hair fall.",
     ranges: [
       {
         test: "Vitamin D (25-OH)",
         normalRange: "30 – 100 ng/mL (<20 deficient · 20–29 insufficient)",
         lowMeaning: "20 ng/mL se kam Vitamin D deficiency dikhata hai, jo haddiyon ki kamzori, body ache aur low immunity se juda ho sakta hai.",
-        highMeaning: "100 ng/mL se upar Vitamin D excess (toxicity) dikha sakta hai—bina doctor ke high-dose sachets lagatar na lein.",
+        highMeaning: "100 ng/mL se upar Vitamin D excess (toxicity) dikha sakta hai, bina doctor ke high-dose sachets lagatar na lein.",
       },
       {
         test: "Vitamin B12",
@@ -306,7 +306,7 @@ export const LAB_GUIDES: LabGuide[] = [
     faqs: [
       {
         q: "Vitamin D 14 ng/mL kitna kam hai?",
-        a: "Typical lab range 30–100 ng/mL hoti hai aur 20 ng/mL se neeche deficiency mani jati hai. Isliye 14 ng/mL kaafi kam hai—doctor se sahi duration aur dose poochhkar improve kiya ja sakta hai.",
+        a: "Typical lab range 30–100 ng/mL hoti hai aur 20 ng/mL se neeche deficiency mani jati hai. Isliye 14 ng/mL kaafi kam hai, doctor se sahi duration aur dose poochhkar improve kiya ja sakta hai.",
       },
       {
         q: "Vitamin B12 kam kyun hota hai?",
@@ -317,7 +317,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "dengue-platelets-ns1",
-    title: "Dengue NS1 & Platelet Count Guide — Warning Signs & When to Go to Hospital",
+    title: "Dengue NS1 & Platelet Count Guide - Warning Signs & When to Go to Hospital",
     shortTitle: "Dengue & Platelets Guide",
     eyebrow: "Urgent Fever Guide",
     metaDescription:
@@ -337,7 +337,7 @@ export const LAB_GUIDES: LabGuide[] = [
         test: "Dengue NS1 Antigen",
         normalRange: "Non-Reactive / Negative",
         lowMeaning: "Non-Reactive ka matlab NS1 antigen detect nahi hua (lekin fever ke day 5 ke baad IgM test zyada helpful hota hai).",
-        highMeaning: "Reactive/Positive early dengue infection ki taraf ishara karta hai—doctor se turant milkar hydration aur monitoring plan banayein.",
+        highMeaning: "Reactive/Positive early dengue infection ki taraf ishara karta hai, doctor se turant milkar hydration aur monitoring plan banayein.",
       },
       {
         test: "Platelet Count",
@@ -353,7 +353,7 @@ export const LAB_GUIDES: LabGuide[] = [
       },
     ],
     urgentNote:
-      "WARNING SIGNS: Tez pet dard, lagatar ulti, masudon ya naak se khoon, bahut zyada kamzori/neend aana, ya platelets 50,000 se kam — DER NA KAREIN, turant hospital jayein ya 112 call karein.",
+      "WARNING SIGNS: Tez pet dard, lagatar ulti, masudon ya naak se khoon, bahut zyada kamzori/neend aana, ya platelets 50,000 se kam - DER NA KAREIN, turant hospital jayein ya 112 call karein.",
     doctorQuestions: [
       "Mujhe har kitne ghante ya din mein CBC aur platelet count repeat karwana chahiye?",
       "Ghar par hydration (ORS/fluids) kitni rakhni hai aur kaunse painkillers bilkul avoid karne hain?",
@@ -362,7 +362,7 @@ export const LAB_GUIDES: LabGuide[] = [
     faqs: [
       {
         q: "Dengue mein kitne platelets khatarnak hote hain?",
-        a: "Platelets 1 lakh se neeche aane par doctor regular monitoring karte hain, aur 50,000/µL (0.5 lakh) se kam hone par urgent hospital evaluation zaroori hoti hai—lekin warning symptoms (pet dard, ulti, bleeding) kisi bhi platelet count par urgent hote hain.",
+        a: "Platelets 1 lakh se neeche aane par doctor regular monitoring karte hain, aur 50,000/µL (0.5 lakh) se kam hone par urgent hospital evaluation zaroori hoti hai, lekin warning symptoms (pet dard, ulti, bleeding) kisi bhi platelet count par urgent hote hain.",
       },
       {
         q: "Dengue fever mein kaunsi dawai avoid karni chahiye?",
@@ -373,7 +373,7 @@ export const LAB_GUIDES: LabGuide[] = [
   },
   {
     slug: "ultrasound-fatty-liver-gallstone",
-    title: "Ultrasound (USG) Abdomen Report Meaning — Grade 1/2 Fatty Liver & Gallstones",
+    title: "Ultrasound (USG) Abdomen Report Meaning - Grade 1/2 Fatty Liver & Gallstones",
     shortTitle: "Ultrasound (USG) Report Guide",
     eyebrow: "Written Radiology Report",
     metaDescription:
@@ -385,7 +385,7 @@ export const LAB_GUIDES: LabGuide[] = [
       "hepatic steatosis meaning hinglish",
     ],
     hinglishSummary:
-      "Written ultrasound reports mein bhari English/Latin medical shabd hote hain—jaise 'hepatic steatosis' ka seedha matlab fatty liver aur 'cholelithiasis' ka matlab pitte ki pathri (gallstone) hota hai.",
+      "Written ultrasound reports mein bhari English/Latin medical shabd hote hain, jaise 'hepatic steatosis' ka seedha matlab fatty liver aur 'cholelithiasis' ka matlab pitte ki pathri (gallstone) hota hai.",
     intro:
       "While ClarioAI never reads raw scan pictures, you can upload your written Ultrasound (USG), CT, or MRI report PDF/photo to translate confusing radiology terms into calm, everyday Hinglish or English.",
     ranges: [
@@ -393,7 +393,7 @@ export const LAB_GUIDES: LabGuide[] = [
         test: "Increased Echogenicity / Hepatic Steatosis",
         normalRange: "Normal liver echotexture",
         lowMeaning: "N/A",
-        highMeaning: "Iska seedha matlab 'Fatty Liver' (liver mein extra fat jama hona) hota hai. Grade I mild aur Grade II moderate hota hai—aksar weight, diet aur sugar control se improve hota hai.",
+        highMeaning: "Iska seedha matlab 'Fatty Liver' (liver mein extra fat jama hona) hota hai. Grade I mild aur Grade II moderate hota hai, aksar weight, diet aur sugar control se improve hota hai.",
       },
       {
         test: "Hepatomegaly",
@@ -405,7 +405,7 @@ export const LAB_GUIDES: LabGuide[] = [
         test: "Cholelithiasis (without acute cholecystitis)",
         normalRange: "Gallbladder clear, no calculus",
         lowMeaning: "N/A",
-        highMeaning: "Pitte ki thaili (gallbladder) mein pathri (stone) dikhna. 'Without acute cholecystitis' ek acchi baat hai—iska matlab abhi sujan/infection ke signs nahi dikhe.",
+        highMeaning: "Pitte ki thaili (gallbladder) mein pathri (stone) dikhna. 'Without acute cholecystitis' ek acchi baat hai, iska matlab abhi sujan/infection ke signs nahi dikhe.",
       },
     ],
     urgentNote:
@@ -417,12 +417,12 @@ export const LAB_GUIDES: LabGuide[] = [
     ],
     faqs: [
       {
-        q: "Ultrasound mein 'Grade II Fatty Liver' likha hai—kya yeh serious hai?",
-        a: "Grade II moderate fatty liver dikhata hai. Yeh India mein bahut common hai aur early stage par lifestyle, diet, exercise aur sugar/cholesterol control se reversible ho sakta hai—apne doctor se LFT aur action plan discuss karein.",
+        q: "Ultrasound mein 'Grade II Fatty Liver' likha hai, kya yeh serious hai?",
+        a: "Grade II moderate fatty liver dikhata hai. Yeh India mein bahut common hai aur early stage par lifestyle, diet, exercise aur sugar/cholesterol control se reversible ho sakta hai, apne doctor se LFT aur action plan discuss karein.",
       },
       {
         q: "Kya ClarioAI written MRI, CT aur Ultrasound reports samjha sakta hai?",
-        a: "Haan! Written radiology report ka PDF ya photo upload karein—ClarioAI har medical term ko aasaan Hinglish, हिंदी ya English mein translate kar dega (raw scan images hamesha radiologist/doctor dekhte hain).",
+        a: "Haan! Written radiology report ka PDF ya photo upload karein, ClarioAI har medical term ko aasaan Hinglish, हिंदी ya English mein translate kar dega (raw scan images hamesha radiologist/doctor dekhte hain).",
       },
     ],
     chatPrompt: "Translate common Ultrasound Abdomen terms like Grade II hepatic steatosis, hepatomegaly, and cholelithiasis into plain Hinglish.",
@@ -441,7 +441,7 @@ export const LAB_GUIDES: LabGuide[] = [
       "antibiotic sensitivity report explained",
     ],
     hinglishSummary:
-      "Urine culture report batati hai ki urine mein kaunsa bacteria (jaise E. coli) mila aur uspe kaunsi antibiotic kaam karegi (SENSITIVE) ya nahi (RESISTANT). Kabhi bhi khud se antibiotic shuru na karein—doctor yeh list dekh kar safe dawai chunte hain.",
+      "Urine culture report batati hai ki urine mein kaunsa bacteria (jaise E. coli) mila aur uspe kaunsi antibiotic kaam karegi (SENSITIVE) ya nahi (RESISTANT). Kabhi bhi khud se antibiotic shuru na karein, doctor yeh list dekh kar safe dawai chunte hain.",
     intro:
       "Microbiology and serology reports look different from standard blood tests because they show titres (like 1:80, 1:160), pus cells, organism names, and antibiotic sensitivity tables.",
     ranges: [
@@ -461,7 +461,7 @@ export const LAB_GUIDES: LabGuide[] = [
         test: "Widal Test (S. Typhi O & H)",
         normalRange: "Usually < 1:80 (varies by region in India)",
         lowMeaning: "Low titres aam taur par negative mane jate hain.",
-        highMeaning: "1:160 ya rising titre typhoid ki taraf ishara kar sakta hai, par India mein single Widal test akela confirm nahi karta—doctor symptoms aur blood culture bhi dekhte hain.",
+        highMeaning: "1:160 ya rising titre typhoid ki taraf ishara kar sakta hai, par India mein single Widal test akela confirm nahi karta, doctor symptoms aur blood culture bhi dekhte hain.",
       },
     ],
     urgentNote:

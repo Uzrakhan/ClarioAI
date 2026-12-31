@@ -57,7 +57,7 @@ export function detectCriticalLabValues(results: AnalyzedResultItem[]): Guardrai
       denguePositive = true;
     }
 
-    // Platelets (critical < 50,000 /uL — especially crucial during Dengue in India)
+    // Platelets (critical < 50,000 /uL - especially crucial during Dengue in India)
     if (name.includes("platelet")) {
       const p = normalizePlateletsPerUl(r.value, r.unit);
       if (p !== null) {

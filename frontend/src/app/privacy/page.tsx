@@ -40,7 +40,7 @@ export default function PrivacyPage() {
 
       <div style={{ maxWidth: 820, display: "grid", gap: 16 }}>
         <section className="ds-card" style={{ padding: "20px 22px" }}>
-          <h2 style={{ margin: "0 0 8px", fontSize: 16 }}>1. Health literacy only — never a diagnosis</h2>
+          <h2 style={{ margin: "0 0 8px", fontSize: 16 }}>1. Health literacy only - never a diagnosis</h2>
           <p style={{ margin: 0, color: "#4d5c53", fontSize: 14.5, lineHeight: 1.65 }}>
             ClarioAI explains lab values, written scan impressions, and medicine names in plain Hinglish, Hindi, or English
             so you can have a clearer conversation with your doctor. It does not diagnose medical conditions, prescribe

@@ -402,7 +402,7 @@ export function formatMedicineGroundingBlock(medicines: IndianMedicine[]): strin
       `- ${m.name} | Salt/Composition: ${m.composition} | Uses: ${m.uses || "Not listed"} | Common side effects: ${m.sideEffects || "Not listed"}`,
   );
   return [
-    "[VERIFIED INDIAN MEDICINE REFERENCE — use these exact salt compositions, uses, and side effects when explaining these medicines; never invent a different composition and never prescribe or change dosages:]",
+    "[VERIFIED INDIAN MEDICINE REFERENCE - use these exact salt compositions, uses, and side effects when explaining these medicines; never invent a different composition and never prescribe or change dosages:]",
     ...lines,
   ].join("\n");
 }

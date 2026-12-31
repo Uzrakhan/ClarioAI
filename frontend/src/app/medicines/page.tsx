@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/ui";
 import { getMedicineCount, getPopularIndianMedicines } from "@/lib/medicine-db";
 
 export const metadata: Metadata = {
-  title: "Indian Medicine Lookup — Salt, Uses & Side Effects | ClarioAI",
+  title: "Indian Medicine Lookup - Salt, Uses & Side Effects | ClarioAI",
   description:
     "Search 11,400+ Indian medicines by brand name or salt composition. See verified uses, side effects, same-salt brands, and plain Hinglish explanations.",
 };

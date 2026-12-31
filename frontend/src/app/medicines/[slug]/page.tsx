@@ -16,7 +16,7 @@ export async function generateMetadata({
   const med = getMedicineBySlug(slug);
   if (!med) return { title: "Medicine not found | ClarioAI" };
   return {
-    title: `${med.name} — Salt, Uses & Side Effects | ClarioAI`,
+    title: `${med.name} - Salt, Uses & Side Effects | ClarioAI`,
     description: `${med.name} contains ${med.composition}. Learn general uses, common side effects, and same-salt Indian brands in Hinglish, Hindi, or English.`,
   };
 }
@@ -106,7 +106,7 @@ export default async function MedicineDetailPage({
               <div className="ds-card-head">
                 <div>
                   <h2>Other Indian brands with the same salt</h2>
-                  <p>Brands containing {med.composition} — always verify with your pharmacist before substituting</p>
+                  <p>Brands containing {med.composition} - always verify with your pharmacist before substituting</p>
                 </div>
               </div>
               <ul className="ds-people">

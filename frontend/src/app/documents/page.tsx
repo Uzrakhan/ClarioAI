@@ -105,7 +105,7 @@ export default function DocumentsPage() {
             </p>
             <p style={{ margin: "0 0 18px", color: "#6b786f", fontSize: 14 }}>
               {reports.length === 0
-                ? "Upload a lab report PDF or phone photo—or try the sample report—to save it here."
+                ? "Upload a lab report PDF or phone photo, or try the sample report, to save it here."
                 : "Try another search word or switch the family filter."}
             </p>
             <Link href="/upload" className="button button-primary">

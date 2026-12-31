@@ -30,9 +30,9 @@ function clientIp(req: Request): string {
 }
 
 const LANG_INSTRUCTION: Record<ReportLanguage, string> = {
-  hinglish: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY single item's explanation, EVERY doctorQuestion, and whatsappSummary—in natural everyday Hinglish (Hindi written in Roman letters mixed with common English medical terms). Never leave item explanations or doctor questions in pure English.",
-  english: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary—in clear, simple everyday English.",
-  hindi: "STRICT LANGUAGE RULE: Write EVERY text field—summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary—in simple Hindi (Devanagari script) keeping common medical test names clear.",
+  hinglish: "STRICT LANGUAGE RULE: Write EVERY text field, summary, urgencyNote, EVERY single item's explanation, EVERY doctorQuestion, and whatsappSummary, in natural everyday Hinglish (Hindi written in Roman letters mixed with common English medical terms). Never leave item explanations or doctor questions in pure English.",
+  english: "STRICT LANGUAGE RULE: Write EVERY text field, summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary, in clear, simple everyday English.",
+  hindi: "STRICT LANGUAGE RULE: Write EVERY text field, summary, urgencyNote, EVERY item's explanation, EVERY doctorQuestion, and whatsappSummary, in simple Hindi (Devanagari script) keeping common medical test names clear.",
 };
 
 function structuredPrompt(language: ReportLanguage): string {
@@ -67,7 +67,7 @@ RULES:
 - ${LANG_INSTRUCTION[language]}
 - Understand Indian lab report formats (Dr. Lal PathLabs, Thyrocare, Metropolis, Redcliffe, hospital pathology, microbiology/culture, Widal titres, and written USG/X-ray/CT/MRI radiology reports) and Indian units (e.g. platelets in lakh/cumm or /µL, SGOT/SGPT, HbA1c, Dengue NS1).
 - For written radiology/ultrasound reports (where there are no lab numbers), extract each key organ/impression finding as an item in "results" (testName = organ/finding e.g. "Liver", value = short finding e.g. "Grade II fatty liver (15.8 cm)", flag = "high" if notable finding or "normal" if unremarkable, explanation = calm plain-language translation of the medical jargon).
-- For microbiology/antibiotic sensitivity reports, extract organism, colony count, and key culture findings—NEVER tell the user to take any antibiotic themselves (explain the doctor uses the sensitivity list to choose safe treatment).
+- For microbiology/antibiotic sensitivity reports, extract organism, colony count, and key culture findings, NEVER tell the user to take any antibiotic themselves (explain the doctor uses the sensitivity list to choose safe treatment).
 - NEVER diagnose a disease definitively (avoid words like "confirm hota hai" / "confirms disease" / "aapko diabetes hai") and NEVER tell the user to start/stop/change medicines or dosages. Always phrase findings as "ishara kar sakta hai" / "may point toward" / "only a doctor can confirm".
 - ONLY extract values/findings actually visible in the report. NEVER invent or guess numbers.
 - Put abnormal/notable findings ("high" or "low") FIRST in the results array, followed by key normal values (up to 16 total results).
@@ -88,7 +88,7 @@ Analyze the provided medicine strip photo or prescription text and return ONLY a
   "redFlag": false,
   "results": [
     {
-      "testName": "Medicine brand name + active salt/composition (e.g. Pan-D — Pantoprazole + Domperidone)",
+      "testName": "Medicine brand name + active salt/composition (e.g. Pan-D - Pantoprazole + Domperidone)",
       "value": "Strength or form if visible (e.g. 40 mg capsule)",
       "unit": "",
       "referenceRange": "General category (e.g. Acidity / Antibiotic / Fever & pain)",

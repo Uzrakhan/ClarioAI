@@ -130,7 +130,7 @@ export function BiomarkerTrendCharts({
           <p>
             {multiPoint.length > 0
               ? `Tracking ${multiPoint.length} recurring biomarker${multiPoint.length === 1 ? "" : "s"} over time · green band = normal range`
-              : "Baseline values from your first report — upload a follow-up report later to chart progress over time"}
+              : "Baseline values from your first report - upload a follow-up report later to chart progress over time"}
           </p>
         </div>
         {!hideFilter && people.length > 2 && (

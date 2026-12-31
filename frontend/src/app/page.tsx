@@ -13,12 +13,12 @@ const WHATSAPP_HREF = getWhatsAppHref("Hi ClarioAI");
 
 const homeFaqs = [
   {
-    q: "Blood report ya lab report kaise samjhe — kya ClarioAI free hai?",
+    q: "Blood report ya lab report kaise samjhe - kya ClarioAI free hai?",
     a: "Haan, ClarioAI bilkul free hai. Aap bina signup kiye bhi kisi blood test report (CBC, Sugar/HbA1c, Thyroid, LFT, KFT, Vitamin D/B12) ka PDF ya phone photo upload karke 5 second mein Hinglish, हिंदी ya English mein plain explanation pa sakte hain.",
   },
   {
     q: "Kya phone se khinchi hui lab report ya prescription ki photo chalegi?",
-    a: "Haan! Dr. Lal PathLabs, Thyrocare, Metropolis, 1mg ya kisi bhi local clinic ki PDF report ya clear phone photo (JPG/PNG) upload karein—ya mic dabakar apna sawaal voice mein poochhein.",
+    a: "Haan! Dr. Lal PathLabs, Thyrocare, Metropolis, 1mg ya kisi bhi local clinic ki PDF report ya clear phone photo (JPG/PNG) upload karein, ya mic dabakar apna sawaal voice mein poochhein.",
   },
   {
     q: "Kya ClarioAI Indian medicines aur salt composition bhi batata hai?",
@@ -26,7 +26,7 @@ const homeFaqs = [
   },
   {
     q: "Kya ClarioAI bimari diagnose karta hai ya dawai prescribe karta hai?",
-    a: "Bilkul nahi. ClarioAI ek health literacy tool hai—yeh sirf aapke report ke numbers ko aasaan bhasha mein samjhata hai aur doctor se poochhne ke liye sahi sawaal deta hai. Diagnosis aur treatment ke liye hamesha qualified doctor se milein. Emergency mein 112 call karein.",
+    a: "Bilkul nahi. ClarioAI ek health literacy tool hai, yeh sirf aapke report ke numbers ko aasaan bhasha mein samjhata hai aur doctor se poochhne ke liye sahi sawaal deta hai. Diagnosis aur treatment ke liye hamesha qualified doctor se milein. Emergency mein 112 call karein.",
   },
   {
     q: "Kya meri medical report private rehti hai?",
@@ -37,7 +37,7 @@ const homeFaqs = [
 const how = [
   { title: "Reads any lab report", copy: "Phone photo or PDF from any lab. Every value, unit and printed normal range is pulled cleanly." },
   { title: "Finds what matters", copy: "Values outside the normal range rise to the top with clear HIGH / LOW flags so you know where to look first." },
-  { title: "Explains it simply", copy: "What each value means in everyday words—in Hinglish, Hindi or English—by text or voice." },
+  { title: "Explains it simply", copy: "What each value means in everyday words, in Hinglish, Hindi or English, by text or voice." },
   { title: "Tells you what to do next", copy: "ClarioAI never diagnoses. It tells you how soon to see a doctor and gives you 3 smart questions to ask them." },
 ];
 
@@ -122,7 +122,7 @@ export default function HomePage() {
           <h1>Your report, explained simply in <RotatingWord /></h1>
           <p className="cl-lead">
             Confused by a blood test or lab report? Upload a photo or PDF on the web and get
-            plain answers in seconds—in Hinglish, Hindi or English. Share a clean summary with
+            plain answers in seconds, in Hinglish, Hindi or English. Share a clean summary with
             family on WhatsApp in one tap.
           </p>
           <div className="cl-cta-row">
@@ -194,12 +194,12 @@ export default function HomePage() {
           <span className="cl-badge">{WHATSAPP_HREF ? "Live now" : "Direct bot coming soon"}</span>
           <h2>Upload on web. Share on WhatsApp.</h2>
           <p className="cl-sub">
-            Start right in your browser—snap a photo, drop a PDF, or tap the mic to ask by voice.
+            Start right in your browser, snap a photo, drop a PDF, or tap the mic to ask by voice.
             Then forward the clean Hinglish summary to your family WhatsApp group in one tap.
           </p>
           <ul className="cl-points">
             <li><b>Photo or PDF, any lab</b><span>Works with Lal PathLabs, Thyrocare, 1mg or local clinic reports.</span></li>
-            <li><b>Ask by voice</b><span>Tap the mic and ask in Hinglish, Hindi or English—no typing needed.</span></li>
+            <li><b>Ask by voice</b><span>Tap the mic and ask in Hinglish, Hindi or English, no typing needed.</span></li>
             <li><b>1-tap family sharing</b><span>Forward a neat summary directly to parents or siblings on WhatsApp.</span></li>
           </ul>
           {WHATSAPP_HREF ? (
@@ -246,7 +246,7 @@ export default function HomePage() {
             <h2>Built to explain, never to diagnose.</h2>
             <p>
               ClarioAI is a health literacy tool built to help patients ask better questions and understand
-              what their lab numbers mean—never to replace a qualified doctor or give medical diagnoses.
+              what their lab numbers mean, never to replace a qualified doctor or give medical diagnoses.
             </p>
           </div>
           <div className="cl-promises">
@@ -265,7 +265,7 @@ export default function HomePage() {
       <section id="guides" className="cl-section cl-wrap">
         <div className="cl-head">
           <h2>Popular Indian lab &amp; medicine guides.</h2>
-          <p>Quick plain-language guides for the most common reports in India—or search 11,500+ Indian medicines.</p>
+          <p>Quick plain-language guides for the most common reports in India, or search 11,500+ Indian medicines.</p>
         </div>
         <div className="cl-guide-grid">
           {LAB_GUIDES.map((g) => (
@@ -300,7 +300,7 @@ export default function HomePage() {
 
       <section className="cl-final cl-wrap">
         <h2>Your next report doesn&apos;t have to be confusing.</h2>
-        <p>Upload a photo or PDF now—completely free, no signup required to try.</p>
+        <p>Upload a photo or PDF now, completely free, no signup required to try.</p>
         <div className="cl-cta-row cl-center">
           <Link href="/chat" className="cl-btn cl-btn-mint cl-btn-lg">Explain a report free</Link>
           <Link href="/upload" className="cl-btn cl-btn-ghost cl-btn-lg">Structured analyzer</Link>

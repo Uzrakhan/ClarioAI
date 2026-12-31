@@ -76,7 +76,7 @@ export function buildWhatsAppShareUrl(summaryText: string): string {
     .replace(/\*\*([^*]+)\*\*/g, "*$1*")
     .trim()
     .slice(0, 1500);
-  const message = `${clean}\n\n— Explained simply by ClarioAI (https://clarioai-jade.vercel.app)\n_Note: For understanding only, always confirm with a doctor._`;
+  const message = `${clean}\n\n,  Explained simply by ClarioAI (https://clarioai-jade.vercel.app)\n_Note: For understanding only, always confirm with a doctor._`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
@@ -95,7 +95,7 @@ Vitamin D (25-OH): 14 ng/mL (Reference Range: 30 - 100 ng/mL)
 TSH (Thyroid Stimulating Hormone): 2.6 uIU/mL (Reference Range: 0.4 - 4.5 uIU/mL)`;
 
 export const SAMPLE_PRESCRIPTION_TEXT = `PRINTED CLINIC PRESCRIPTION (SAMPLE)
-1. Cap. Pan-D (Pantoprazole 40mg + Domperidone 30mg) — 1 capsule before breakfast
-2. Tab. Azithral 500 (Azithromycin 500mg) — 1 tablet once daily for 3 days
-3. Tab. Dolo 650 (Paracetamol 650mg) — SOS for fever/body ache
-4. Tab. Shelcal 500 (Calcium 500mg + Vitamin D3 250 IU) — 1 tablet after lunch`;
+1. Cap. Pan-D (Pantoprazole 40mg + Domperidone 30mg) - 1 capsule before breakfast
+2. Tab. Azithral 500 (Azithromycin 500mg) - 1 tablet once daily for 3 days
+3. Tab. Dolo 650 (Paracetamol 650mg) - SOS for fever/body ache
+4. Tab. Shelcal 500 (Calcium 500mg + Vitamin D3 250 IU) - 1 tablet after lunch`;
