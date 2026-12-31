@@ -36,6 +36,9 @@ export default async function MedicineDetailPage({
 
   return (
     <AppShell>
+      <Link href="/medicines" className="ds-back-link">
+        ← Back to medicines
+      </Link>
       <PageHeading
         eyebrow="Verified Indian medicine reference"
         title={med.name}
@@ -51,9 +54,6 @@ export default async function MedicineDetailPage({
             >
               Share on WhatsApp
             </a>
-            <Link href="/medicines" className="button button-secondary">
-              All medicines
-            </Link>
           </div>
         }
       />

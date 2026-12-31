@@ -102,8 +102,10 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
               </div>
               <span className="ds-tag">{report.language}</span>
             </div>
-            <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.65 }}>{report.summary}</p>
-            <p className="ds-nudge">🩺 {report.urgencyNote}</p>
+            <div className="ds-card-body">
+              <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.65 }}>{report.summary}</p>
+              <p className="ds-nudge">🩺 {report.urgencyNote}</p>
+            </div>
           </section>
 
           <section className="ds-card">
@@ -150,8 +152,8 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
             </section>
           )}
 
-          <section className="ds-card">
-            <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Next steps</h2>
+          <section className="ds-card ds-card-body">
+            <h2 style={{ margin: "0 0 12px", fontSize: 16 }}>Next steps</h2>
             <div style={{ display: "grid", gap: 10 }}>
               <Link
                 href={`/chat?prompt=${encodeURIComponent(`Help me understand my ${report.reportTitle}: ${report.summary}`)}`}

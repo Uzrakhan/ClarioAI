@@ -63,6 +63,9 @@ export default async function LabGuideDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
+      <Link href="/guides" className="ds-back-link">
+        ← Back to lab guides
+      </Link>
 
       <PageHeading
         eyebrow={guide.eyebrow}

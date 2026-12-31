@@ -200,8 +200,8 @@ export default function UploadPage() {
       />
 
       <div style={{ maxWidth: 900, margin: "0 auto", display: "grid", gap: 18 }}>
-        <section className="ds-card">
-          <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }} role="tablist" aria-label="Document type">
+        <section className="ds-card" style={{ padding: "24px 26px" }}>
+          <div style={{ display: "flex", gap: 8, marginBottom: 20, paddingBottom: 18, borderBottom: "1px solid #edf0eb", flexWrap: "wrap" }} role="tablist" aria-label="Document type">
             <button
               type="button"
               role="tab"
@@ -394,13 +394,15 @@ export default function UploadPage() {
                 </span>
               </div>
 
-              <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.65, color: "#1c2a23" }}>
-                {report.summary}
-              </p>
+              <div className="ds-card-body" style={{ paddingBottom: 6 }}>
+                <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.65, color: "#1c2a23" }}>
+                  {report.summary}
+                </p>
 
-              <p className="ds-nudge" style={{ marginBottom: 18 }}>
-                🩺 {report.urgencyNote}
-              </p>
+                <p className="ds-nudge" style={{ marginBottom: 8 }}>
+                  🩺 {report.urgencyNote}
+                </p>
+              </div>
 
               <div className="ds-insight">
                 {report.results.map((item, idx) => (
@@ -429,15 +431,15 @@ export default function UploadPage() {
               </div>
 
               {report.doctorQuestions.length > 0 && (
-                <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid #e2e8df" }}>
-                  <h3 style={{ margin: "0 0 10px", fontSize: 15.5, fontWeight: 650 }}>Questions to ask your doctor</h3>
+                <div style={{ marginTop: 10, paddingTop: 16, borderTop: "1px solid #e2e8df" }}>
+                  <h3 style={{ margin: "0 20px 6px", fontSize: 15.5, fontWeight: 650 }}>Questions to ask your doctor</h3>
                   <ol className="ds-qs">
                     {report.doctorQuestions.map((q) => <li key={q}>{q}</li>)}
                   </ol>
                 </div>
               )}
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20, paddingTop: 16, borderTop: "1px solid #e2e8df" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, padding: "16px 20px 20px", borderTop: "1px solid #e2e8df" }}>
                 <SpeakButton
                   text={`${report.summary}. ${report.urgencyNote}`}
                   language={report.language}

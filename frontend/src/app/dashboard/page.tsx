@@ -151,8 +151,8 @@ export default function DashboardPage() {
                 <p className="ds-nudge">🩺 {latest.urgencyNote}</p>
               </div>
             ) : (
-              <div style={{ padding: "12px 0" }}>
-                <p style={{ margin: "0 0 14px", color: "#6b786f", fontSize: 14.5 }}>
+              <div className="ds-card-body">
+                <p style={{ margin: "0 0 14px", color: "#6b786f", fontSize: 14.5, lineHeight: 1.55 }}>
                   You haven&apos;t analyzed a report yet. Upload a PDF/photo or test with a sample blood report.
                 </p>
                 <Link href="/upload" className="button button-primary">Analyze your first report</Link>
@@ -176,7 +176,7 @@ export default function DashboardPage() {
               <Link href="/documents" className="ds-more">View all</Link>
             </div>
             {reports.length === 0 ? (
-              <p style={{ margin: 0, color: "#6b786f", fontSize: 14 }}>No reports saved yet.</p>
+              <p className="ds-card-body" style={{ margin: 0, color: "#6b786f", fontSize: 14 }}>No reports saved yet.</p>
             ) : (
               <ul className="ds-people">
                 {reports.slice(0, 5).map((r) => (
