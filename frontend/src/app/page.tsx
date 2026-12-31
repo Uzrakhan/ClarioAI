@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClarioMark } from "@/components/clario-logo";
 import { Icon } from "@/components/icon";
 import { LiveDemo } from "@/components/live-demo";
 import { ReportDemo } from "@/components/report-demo";
@@ -88,7 +89,7 @@ export default function HomePage() {
       <header className="cl-header">
         <div className="cl-wrap cl-header-in">
           <Link href="/" className="cl-brand" aria-label="ClarioAI home">
-            <span className="cl-brand-mark"><Icon name="activity" size={16} strokeWidth={2.2} /></span>
+            <span className="cl-brand-mark"><ClarioMark size={18} /></span>
             <span className="cl-brand-text">Clario<span>AI</span></span>
           </Link>
           <nav className="cl-nav" aria-label="Main navigation">
@@ -311,7 +312,7 @@ export default function HomePage() {
         <div className="cl-wrap">
           <div className="cl-footer-top">
             <Link href="/" className="cl-brand">
-              <span className="cl-brand-mark"><Icon name="activity" size={16} strokeWidth={2.2} /></span>
+              <span className="cl-brand-mark"><ClarioMark size={18} /></span>
               <span className="cl-brand-text">Clario<span>AI</span></span>
             </Link>
             <nav aria-label="Footer navigation">

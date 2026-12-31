@@ -4,6 +4,7 @@ import "./auth.css";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ClarioMark } from "@/components/clario-logo";
 import { Icon } from "@/components/icon";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -127,7 +128,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     <main className="au">
       <aside className="au-brand">
         <Link href="/" className="au-logo" aria-label="ClarioAI home">
-          <span className="au-logo-mark"><Icon name="activity" size={17} strokeWidth={2.2} /></span>
+          <span className="au-logo-mark"><ClarioMark size={19} /></span>
           <span className="au-logo-text">Clario<span>AI</span></span>
         </Link>
 

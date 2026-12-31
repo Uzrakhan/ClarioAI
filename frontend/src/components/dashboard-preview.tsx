@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DocumentTable } from "@/components/ui";
 import { documents, patients } from "@/lib/mock-data";
+import { ClarioMark } from "@/components/clario-logo";
 import { Icon } from "@/components/icon";
 
 export function DashboardPreview() {
@@ -9,7 +10,7 @@ export function DashboardPreview() {
     <div className="product-window" aria-label="ClarioAI dashboard preview using synthetic sample data">
       <div className="product-window-bar"><div className="window-dots" aria-hidden="true"><i /><i /><i /></div><span className="window-address">app.clarioai.local / dashboard</span><span className="preview-badge">DEMO</span></div>
       <div className="preview-app">
-        <aside className="preview-sidebar" aria-hidden="true"><span className="preview-brand-mark"><Icon name="activity" size={15} /></span><span className="preview-side-item selected"><Icon name="grid" size={14} /> Overview</span><span className="preview-side-item"><Icon name="users" size={14} /> Patients</span><span className="preview-side-item"><Icon name="file" size={14} /> Documents</span></aside>
+        <aside className="preview-sidebar" aria-hidden="true"><span className="preview-brand-mark"><ClarioMark size={15} /></span><span className="preview-side-item selected"><Icon name="grid" size={14} /> Overview</span><span className="preview-side-item"><Icon name="users" size={14} /> Patients</span><span className="preview-side-item"><Icon name="file" size={14} /> Documents</span></aside>
         <div className="preview-content">
           <div className="preview-toolbar"><span>ClarioAI / Overview</span><span className="preview-user">JD</span></div>
           <div className="preview-heading"><div><span className="preview-kicker">YOUR CARE CIRCLE</span><h3>Good morning, Jordan</h3><p>A clear view of the records you’ve gathered.</p></div><span className="preview-demo-tag">Synthetic data</span></div>

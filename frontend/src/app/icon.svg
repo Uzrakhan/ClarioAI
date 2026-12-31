@@ -1,4 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="9" fill="#285543"/>
-  <path d="M7 21h7l3-8 5 16 4-10 2 2h5" stroke="#F5F4EE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#173d32"/>
+      <stop offset="100%" stop-color="#0a1c15"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="10" fill="url(#bg)"/>
+  <path
+    d="M27.4 11.4a11.6 11.6 0 1 0 0 17.2"
+    stroke="#8fd8ac"
+    stroke-width="4.1"
+    stroke-linecap="round"
+  />
+  <path
+    d="M28.6 14.8c.55 3.0 1.85 4.35 5.0 5.2-3.15.85-4.45 2.2-5.0 5.2-.55-3.0-1.85-4.35-5.0-5.2 3.15-.85 4.45-2.2 5.0-5.2Z"
+    fill="#f5faf7"
+  />
 </svg>

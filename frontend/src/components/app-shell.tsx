@@ -4,6 +4,7 @@ import "./dash.css";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ClarioMark } from "@/components/clario-logo";
 import { Icon } from "@/components/icon";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -76,7 +77,7 @@ export function AppShell({ children, flush }: { children: ReactNode; flush?: boo
     <div className="ds">
       <aside className="ds-side">
         <Link href="/" className="ds-logo" aria-label="ClarioAI home">
-          <span className="ds-logo-mark"><Icon name="activity" size={16} strokeWidth={2.2} /></span>
+          <span className="ds-logo-mark"><ClarioMark size={18} /></span>
           <span className="ds-logo-text">Clario<span>AI</span></span>
         </Link>
 
