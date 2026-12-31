@@ -20,6 +20,7 @@ type NavItem = { href: string; label: string; icon: string | ReactNode };
 const nav: NavItem[] = [
   { href: "/chat", label: "Ask ClarioAI", icon: chatIcon },
   { href: "/upload", label: "Analyze report", icon: "folder" },
+  { href: "/medicines", label: "Medicines", icon: "activity" },
   { href: "/documents", label: "Saved reports", icon: "file" },
   { href: "/dashboard", label: "Overview", icon: "grid" },
   { href: "/patients", label: "Patients", icon: "users" },

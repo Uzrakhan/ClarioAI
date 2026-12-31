@@ -226,7 +226,20 @@ export default function UploadPage() {
               <label style={{ display: "block", fontSize: 12.5, fontWeight: 650, color: "#4d5c53", marginBottom: 6 }}>
                 Explanation language
               </label>
-              <div style={{ display: "inline-flex", padding: 3, borderRadius: 99, background: "#e8ede6" }} role="radiogroup" aria-label="Explanation language">
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 2,
+                  padding: 3,
+                  borderRadius: 11,
+                  border: "1px solid rgba(18, 32, 25, 0.07)",
+                  background: "rgba(18, 32, 25, 0.05)",
+                  boxShadow: "inset 0 1px 2px rgba(18, 32, 25, 0.04)",
+                }}
+                role="radiogroup"
+                aria-label="Explanation language"
+              >
                 {LANGS.map((l) => (
                   <button
                     key={l.id}
@@ -235,13 +248,22 @@ export default function UploadPage() {
                     aria-checked={language === l.id}
                     onClick={() => setLanguage(l.id)}
                     style={{
-                      padding: "6px 14px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      height: 30,
+                      padding: "0 13px",
                       border: 0,
-                      borderRadius: 99,
-                      background: language === l.id ? "#173d32" : "transparent",
-                      color: language === l.id ? "#fff" : "#5d6c63",
+                      borderRadius: 8,
+                      background: language === l.id ? "#ffffff" : "transparent",
+                      color: language === l.id ? "#163b2f" : "#56675e",
                       fontSize: 13,
-                      fontWeight: 600,
+                      fontWeight: language === l.id ? 650 : 560,
+                      lineHeight: 1,
+                      boxShadow:
+                        language === l.id
+                          ? "0 1px 2px rgba(15, 35, 25, 0.09), 0 0 0 1px rgba(18, 32, 25, 0.05)"
+                          : "none",
                       cursor: "pointer",
                     }}
                   >

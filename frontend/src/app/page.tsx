@@ -4,10 +4,35 @@ import { LiveDemo } from "@/components/live-demo";
 import { ReportDemo } from "@/components/report-demo";
 import { RotatingWord } from "@/components/rotating-word";
 import { WhatsAppDemo } from "@/components/whatsapp-demo";
+import { LAB_GUIDES } from "@/lib/lab-guides";
+import { SITE_URL } from "@/lib/site-url";
 import { getWhatsAppHref } from "@/lib/whatsapp-link";
 import "./marketing.css";
 
 const WHATSAPP_HREF = getWhatsAppHref("Hi ClarioAI");
+
+const homeFaqs = [
+  {
+    q: "Blood report ya lab report kaise samjhe — kya ClarioAI free hai?",
+    a: "Haan, ClarioAI bilkul free hai. Aap bina signup kiye bhi kisi blood test report (CBC, Sugar/HbA1c, Thyroid, LFT, KFT, Vitamin D/B12) ka PDF ya phone photo upload karke 5 second mein Hinglish, हिंदी ya English mein plain explanation pa sakte hain.",
+  },
+  {
+    q: "Kya phone se khinchi hui lab report ya prescription ki photo chalegi?",
+    a: "Haan! Dr. Lal PathLabs, Thyrocare, Metropolis, 1mg ya kisi bhi local clinic ki PDF report ya clear phone photo (JPG/PNG) upload karein—ya mic dabakar apna sawaal voice mein poochhein.",
+  },
+  {
+    q: "Kya ClarioAI Indian medicines aur salt composition bhi batata hai?",
+    a: "Haan! ClarioAI mein 11,500+ Indian medicines ka verified database hai. Aap /medicines par kisi bhi tablet ya syrup ka naam search kar sakte hain ya prescription photo upload karke har dawai ka general use aur side effects samajh sakte hain.",
+  },
+  {
+    q: "Kya ClarioAI bimari diagnose karta hai ya dawai prescribe karta hai?",
+    a: "Bilkul nahi. ClarioAI ek health literacy tool hai—yeh sirf aapke report ke numbers ko aasaan bhasha mein samjhata hai aur doctor se poochhne ke liye sahi sawaal deta hai. Diagnosis aur treatment ke liye hamesha qualified doctor se milein. Emergency mein 112 call karein.",
+  },
+  {
+    q: "Kya meri medical report private rehti hai?",
+    a: "Haan. PDF se personal details (phone number, email, ABHA/Aadhaar ID, patient name headers) automatically redact hoti hain. Signed-in accounts mein reports sirf aapke private Supabase vault mein save hoti hain aur aap /privacy par 1 click mein apna saara data delete kar sakte hain.",
+  },
+];
 
 const how = [
   { title: "Reads any lab report", copy: "Phone photo or PDF from any lab. Every value, unit and printed normal range is pulled cleanly." },
@@ -30,8 +55,36 @@ const promises = [
 ];
 
 export default function HomePage() {
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "ClarioAI",
+      url: SITE_URL,
+      applicationCategory: "HealthApplication",
+      operatingSystem: "Web",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+      description:
+        "Free Indian health literacy assistant that explains blood test reports, written scan reports, and 11,500+ Indian medicines in plain Hinglish, Hindi, and English.",
+      inLanguage: ["en-IN", "hi-IN"],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: homeFaqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+
   return (
     <main id="top" className="cl-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <header className="cl-header">
         <div className="cl-wrap cl-header-in">
           <Link href="/" className="cl-brand" aria-label="ClarioAI home">
@@ -40,9 +93,9 @@ export default function HomePage() {
           </Link>
           <nav className="cl-nav" aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
-            <a href="#languages">Languages</a>
-            <a href="#whatsapp">WhatsApp</a>
-            <a href="#privacy">Safety</a>
+            <Link href="/guides">Lab guides</Link>
+            <Link href="/medicines">Medicines</Link>
+            <a href="#faq">FAQ</a>
           </nav>
           <div className="cl-actions">
             <Link href="/login" className="cl-link">Sign in</Link>
@@ -52,9 +105,9 @@ export default function HomePage() {
             <summary aria-label="Open navigation menu"><span /><span /><span /></summary>
             <nav aria-label="Mobile navigation">
               <a href="#how-it-works">How it works</a>
-              <a href="#languages">Languages</a>
-              <a href="#whatsapp">WhatsApp</a>
-              <a href="#privacy">Safety</a>
+              <Link href="/guides">Lab guides</Link>
+              <Link href="/medicines">Medicines</Link>
+              <a href="#faq">FAQ</a>
               <Link href="/login">Sign in</Link>
               <Link href="/chat">Try free now</Link>
             </nav>
@@ -208,6 +261,43 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Popular Indian Lab Guides & Medicine Lookup (SEO Hub) */}
+      <section id="guides" className="cl-section cl-wrap">
+        <div className="cl-head">
+          <h2>Popular Indian lab &amp; medicine guides.</h2>
+          <p>Quick plain-language guides for the most common reports in India—or search 11,500+ Indian medicines.</p>
+        </div>
+        <div className="cl-guide-grid">
+          {LAB_GUIDES.map((g) => (
+            <Link key={g.slug} href={`/guides/${g.slug}`} className="cl-guide-card">
+              <span>{g.eyebrow}</span>
+              <h3>{g.shortTitle}</h3>
+              <p>{g.hinglishSummary.slice(0, 115)}…</p>
+            </Link>
+          ))}
+        </div>
+        <div className="cl-cta-row cl-center" style={{ marginTop: 28 }}>
+          <Link href="/guides" className="cl-btn cl-btn-ghost">Browse all lab guides</Link>
+          <Link href="/medicines" className="cl-btn cl-btn-ghost">Search 11,500+ Indian medicines</Link>
+        </div>
+      </section>
+
+      {/* Homepage FAQ */}
+      <section id="faq" className="cl-section cl-wrap">
+        <div className="cl-head">
+          <h2>Common questions.</h2>
+          <p>Clear answers about how ClarioAI explains blood reports, prescriptions, and privacy.</p>
+        </div>
+        <div className="cl-faq">
+          {homeFaqs.map((f) => (
+            <details key={f.q} className="cl-faq-item">
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <section className="cl-final cl-wrap">
         <h2>Your next report doesn&apos;t have to be confusing.</h2>
         <p>Upload a photo or PDF now—completely free, no signup required to try.</p>
@@ -227,8 +317,8 @@ export default function HomePage() {
             <nav aria-label="Footer navigation">
               <Link href="/chat">AI Chat</Link>
               <Link href="/upload">Analyze report</Link>
-              <Link href="/documents">Saved reports</Link>
-              <Link href="/dashboard">Overview</Link>
+              <Link href="/guides">Lab guides</Link>
+              <Link href="/medicines">Medicines</Link>
               <Link href="/privacy">Privacy</Link>
               <Link href="/login">Sign in</Link>
             </nav>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanModelOutput, getGroqConfig } from "@/lib/groq-ai";
 import { applyMedicalGuardrails } from "@/lib/medical-guardrails";
+import { findMedicinesMentionedInText, formatMedicineGroundingBlock } from "@/lib/medicine-db";
 import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
 import { redactMedicalPii } from "@/lib/pii-redact";
 import type { AnalyzedReport, AnalyzedResultItem, ReportLanguage } from "@/lib/report-store";
@@ -161,9 +162,13 @@ export async function POST(req: Request) {
 
   if (typeof body.sampleText === "string" && body.sampleText.trim().length > 20) {
     const cleanText = redactMedicalPii(body.sampleText.slice(0, 15_000));
+    const grounding =
+      mode === "medicine"
+        ? formatMedicineGroundingBlock(findMedicinesMentionedInText(cleanText, 6))
+        : "";
     userContent =
       mode === "medicine"
-        ? `Explain these medicines from the prescription:\n\n${cleanText}`
+        ? `Explain these medicines from the prescription:\n\n${cleanText}${grounding ? `\n\n${grounding}` : ""}`
         : `Analyze this lab report text:\n\n${cleanText}`;
   } else {
     const mime = (body.mime ?? "").toLowerCase();
@@ -190,9 +195,13 @@ export async function POST(req: Request) {
           );
         }
         const safeText = redactMedicalPii(extracted.text);
+        const grounding =
+          mode === "medicine"
+            ? formatMedicineGroundingBlock(findMedicinesMentionedInText(safeText, 6))
+            : "";
         userContent =
           mode === "medicine"
-            ? `Explain the medicines in this prescription PDF (${extracted.totalPages} page(s)):\n\n${safeText}`
+            ? `Explain the medicines in this prescription PDF (${extracted.totalPages} page(s)):\n\n${safeText}${grounding ? `\n\n${grounding}` : ""}`
             : `Analyze this PDF lab report (${extracted.totalPages} page(s)):\n\n${safeText}`;
       } catch (err) {
         const code = err instanceof Error ? err.message : "";

@@ -9,6 +9,7 @@ import {
   type ClarioMessage,
 } from "@/lib/groq-ai";
 import { extractPdfTextFromBuffer } from "@/lib/pdf-extract";
+import { findMedicinesMentionedInText, formatMedicineGroundingBlock } from "@/lib/medicine-db";
 import { redactMedicalPii } from "@/lib/pii-redact";
 
 /**
@@ -169,6 +170,20 @@ export async function POST(req: Request) {
       content: combinedText || "Please explain this report in simple words.",
       images: images.length > 0 ? images : undefined,
     });
+  }
+
+  // Ground the latest user message with verified Indian medicine facts when Indian brand names are mentioned
+  const lastMsg = groqMessages[groqMessages.length - 1];
+  if (lastMsg && lastMsg.role === "user") {
+    try {
+      const matchedMeds = findMedicinesMentionedInText(lastMsg.content, 5);
+      const grounding = formatMedicineGroundingBlock(matchedMeds);
+      if (grounding) {
+        lastMsg.content = `${lastMsg.content}\n\n${grounding}`;
+      }
+    } catch {
+      // Non-fatal: continue with Groq normally if lookup fails
+    }
   }
 
   try {

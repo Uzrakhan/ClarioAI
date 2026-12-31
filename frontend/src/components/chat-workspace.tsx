@@ -695,9 +695,10 @@ export function ChatWorkspace() {
         <div className="cg-side-foot">
           <nav className="cg-side-links" aria-label="Workspace links">
             <Link href="/upload">{I.folder} Report &amp; medicine analyzer</Link>
+            <Link href="/medicines">{I.spark} Indian medicine lookup</Link>
             <Link href="/documents">{I.doc} Saved reports</Link>
             <Link href="/dashboard">{I.grid} Overview &amp; trends</Link>
-            <Link href="/privacy">{I.spark} Privacy &amp; data</Link>
+            <Link href="/privacy">{I.chat} Privacy &amp; data</Link>
           </nav>
 
           <div className="cg-account">
